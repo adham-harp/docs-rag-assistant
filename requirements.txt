@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+sentence-transformers
+faiss-cpu
+pypdf
+pydantic-settings
+numpy
