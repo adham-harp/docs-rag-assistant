@@ -1,7 +1,7 @@
-fastapi
-uvicorn[standard]
-sentence-transformers
-faiss-cpu
-pypdf
-pydantic-settings
-numpy
+fastapi==0.162.5
+uvicorn[standard]==0.54.0
+pydantic-settings==2.15.0
+# numpy stays on 2.2.x: 2.3+ needs Python 3.11+ and the dev shell is Python 3.10.
+numpy==2.2.6
+pypdf==7.3.1
+httpx==0.29.0

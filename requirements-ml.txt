@@ -1,0 +1,2 @@
+# Optional: real semantic embeddings (EMBEDDING_BACKEND=st). Pulls in torch (large download).
+sentence-transformers==6.3.0

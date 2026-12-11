@@ -1,9 +1,18 @@
+# This repo is not installable as a package (no build backend); use requirements*.txt.
+# The [project] table only carries metadata and the Python version floor.
+[project]
+name = "docs-rag-assistant"
+version = "0.1.0"
+description = "Question answering over your own documents, with sources and a measured retrieval evaluation."
+requires-python = ">=3.10"
+
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
