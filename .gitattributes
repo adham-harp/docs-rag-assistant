@@ -1,0 +1,3 @@
+data/raw/** -text
+tests/fixtures/** -text
+*.pdf binary
