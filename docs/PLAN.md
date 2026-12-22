@@ -143,6 +143,7 @@ Request (one of the two fields must be non-empty):
 - Limits: max 100 `paths`, max 50 inline documents (422 above), max 2 MB text per document and max 10 MB request
   body (413 above; body size checked by a small middleware from `Content-Length` and while reading, since FastAPI
   has no body limit of its own).
+- Added day 7: each path string is at most 1024 characters (422 above).
 - Idempotent: for files `doc_id = sha256(path relative to DATA_DIR, POSIX form)[:16]`, for inline documents
   `doc_id = sha256(text)[:16]`. Re-ingesting a file replaces its chunks, so an edited file never leaves stale chunks;
   if its content `sha256` is unchanged it is reported as `unchanged` and not re-embedded.

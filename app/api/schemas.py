@@ -9,6 +9,7 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_
 from app.ingest.loaders import MAX_TITLE_CHARS
 
 MAX_PATHS = 100
+MAX_PATH_CHARS = 1024
 MAX_DOCUMENTS = 50
 MAX_QUESTION_CHARS = 1000
 
@@ -32,7 +33,9 @@ class InlineDocument(BaseModel):
 
 
 class IngestRequest(BaseModel):
-    paths: list[Text] = Field(default_factory=list, max_length=MAX_PATHS)
+    paths: list[Annotated[Text, Field(max_length=MAX_PATH_CHARS)]] = Field(
+        default_factory=list, max_length=MAX_PATHS
+    )
     documents: list[InlineDocument] = Field(default_factory=list, max_length=MAX_DOCUMENTS)
 
     @model_validator(mode="after")

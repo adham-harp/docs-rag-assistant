@@ -104,6 +104,11 @@ def test_very_long_path(client, tmp_path):
     assert response.status_code != 500 and str(tmp_path) not in response.text
 
 
+def test_path_length_limit(client):
+    assert ingest(client, paths=["a" * 1024]).status_code != 422
+    assert ingest(client, paths=["a" * 1025]).status_code == 422
+
+
 # ---- path guard ----------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "path",
