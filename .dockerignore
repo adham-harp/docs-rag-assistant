@@ -2,6 +2,8 @@
 .github
 .env
 .env.*
+**/.env
+**/.env.*
 .index
 .venv*
 venv

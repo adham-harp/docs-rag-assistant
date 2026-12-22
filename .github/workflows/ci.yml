@@ -4,9 +4,13 @@ permissions:
 on:
   push:
   pull_request:
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -70,6 +74,7 @@ jobs:
     # Checks that the evaluation harness runs. It uses the test fixtures, so its numbers say
     # nothing about the real corpus and are not the ones in the README.
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
