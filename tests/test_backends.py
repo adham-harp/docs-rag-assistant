@@ -48,6 +48,8 @@ def test_extractive_at_most_three_sentences_without_repeats():
         (QUESTION, []),
         (QUESTION, [scored("Create a virtual environment.", score=0.05)]),
         ("quantum chromodynamics", CHUNKS),
+        # Only the heading matches: headings are never quoted, so nothing answers.
+        ("quantum chromodynamics", [scored("# Quantum chromodynamics\n\nBread is tasty.")]),
     ],
 )
 def test_extractive_abstains(question, chunks):

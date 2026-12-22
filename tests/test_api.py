@@ -1,5 +1,6 @@
 import asyncio
 import os
+import shutil
 import threading
 from pathlib import Path
 
@@ -517,3 +518,25 @@ def test_lifespan_builds_the_components(tmp_path, data_dir):
             assert len(built) == 1  # before any request
     finally:
         app.dependency_overrides.clear()
+
+
+def test_deleting_a_corrupt_index_recovers(tmp_path, data_dir, use_container):
+    client, _ = use_container(make_settings(tmp_path))
+    ingest(client, paths=["venv.md"])
+    (tmp_path / "index" / "CURRENT").write_text("junk", encoding="utf-8")
+    client, _ = use_container(make_settings(tmp_path))
+    assert client.get("/health").json()["status"] == "degraded"
+
+    shutil.rmtree(tmp_path / "index")
+    client, _ = use_container(make_settings(tmp_path))
+    assert client.get("/health").json()["status"] == "ok"
+    assert ingest(client, paths=["venv.md"]).status_code == 200
+
+
+def test_a_second_process_does_not_see_later_ingests(tmp_path, data_dir, use_container):
+    """Why only one worker is supported: every process keeps its own snapshot of the index."""
+    other = build_container(make_settings(tmp_path))
+    client, _ = use_container(make_settings(tmp_path))
+    ingest(client, paths=["venv.md"])
+
+    assert other.index.store.n_docs == 0
