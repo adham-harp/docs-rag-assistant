@@ -81,6 +81,14 @@ class NumpyVectorStore:
     def chunks_of(self, doc_id: str) -> list[Chunk]:
         return [c for c in self._chunks if c.doc_id == doc_id]
 
+    def copy(self) -> NumpyVectorStore:
+        """Independent copy, so changes can be prepared while readers use this store."""
+        new = type(self)(self.embedder, self.dim, self.embedder_config)
+        new._documents = dict(self._documents)
+        new._chunks = list(self._chunks)
+        new._vectors = self._vectors.copy()
+        return new
+
     # ---- mutation ----------------------------------------------------------------------
     def add(self, document: Document, chunks: list[Chunk], vectors: np.ndarray) -> None:
         """Add ``document`` and its chunks, replacing any existing chunks of the same doc_id."""
@@ -159,16 +167,6 @@ class NumpyVectorStore:
         tmp_pointer = root / f"CURRENT.tmp-{os.getpid()}"
         target.mkdir()  # outside the try: never remove a directory this call did not create
         try:
-            meta = {
-                "schema_version": SCHEMA_VERSION,
-                "embedder": self.embedder,
-                "dim": self.dim,
-                "embedder_config": self.embedder_config,
-                "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "n_docs": self.n_docs,
-                "n_chunks": self.n_chunks,
-            }
-            _write_text(target / "meta.json", json.dumps(meta, indent=2))
             _write_text(
                 target / "documents.json",
                 json.dumps([d.to_dict() for d in self._documents.values()], indent=2),
@@ -181,6 +179,17 @@ class NumpyVectorStore:
                 np.save(fh, np.ascontiguousarray(self._vectors, dtype=np.float32))
                 fh.flush()
                 os.fsync(fh.fileno())
+            # Written last: a version directory with meta.json is complete.
+            meta = {
+                "schema_version": SCHEMA_VERSION,
+                "embedder": self.embedder,
+                "dim": self.dim,
+                "embedder_config": self.embedder_config,
+                "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "n_docs": self.n_docs,
+                "n_chunks": self.n_chunks,
+            }
+            _write_text(target / "meta.json", json.dumps(meta, indent=2))
             _write_text(tmp_pointer, name + "\n")
             os.replace(tmp_pointer, root / "CURRENT")
         except BaseException:

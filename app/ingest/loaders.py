@@ -19,6 +19,7 @@ from app.models import Document
 SUPPORTED_EXTENSIONS = (".md", ".txt", ".pdf")
 MAX_FILE_BYTES = 20 * 1024 * 1024
 MAX_TEXT_CHARS = 2 * 1024 * 1024
+MAX_TITLE_CHARS = 300
 MAX_PDF_PAGES = 500
 MAX_PDF_SECONDS = 30.0
 # Decompression limits handed to pypdf (bytes) so a small "PDF bomb" cannot exhaust memory/time.
@@ -29,6 +30,10 @@ _READ_CHUNK = 1024 * 1024
 
 class LoaderError(ValueError):
     """Any loader failure. Messages hold only the relative POSIX path, never an absolute one."""
+
+
+class LoaderReadError(LoaderError):
+    """The operating system could not read the file; this may be temporary."""
 
 
 def _sha256_hex(data: bytes) -> str:
@@ -143,20 +148,21 @@ def load_file(data_dir: Path, rel_posix: str) -> Document:
             raise LoaderError(f"path escapes the data directory: {rel_posix}")
         raw = _read_regular_file(target, rel_posix)
     except OSError as exc:
-        raise LoaderError(f"cannot read file: {rel_posix} ({type(exc).__name__})") from None
+        raise LoaderReadError(f"cannot read file: {rel_posix} ({type(exc).__name__})") from None
     except RuntimeError:  # symlink loop on older Pythons
         raise LoaderError(f"cannot read file: {rel_posix} (RuntimeError)") from None
     if ext == ".pdf":
         text = _read_pdf(raw, rel_posix)
     else:
         text = raw.decode("utf-8-sig", errors="replace")
-    text = _normalise_newlines(text)
+    # PDF extraction can yield lone surrogates, which cannot be stored or returned.
+    text = _normalise_newlines(text.encode("utf-8", "replace").decode("utf-8"))
     if len(text) > MAX_TEXT_CHARS:
         raise LoaderError(f"text too large ({len(text)} chars > {MAX_TEXT_CHARS}): {rel_posix}")
     title = (first_h1(text) if ext == ".md" else None) or PurePosixPath(rel_posix).stem
     return Document(
         doc_id=_sha256_hex(rel_posix.encode("utf-8"))[:16],
-        title=title,
+        title=title[:MAX_TITLE_CHARS],
         source=rel_posix,
         license="",
         sha256=_sha256_hex(raw),
@@ -169,13 +175,17 @@ def load_file(data_dir: Path, rel_posix: str) -> Document:
 def make_inline_document(
     title: str, text: str, source: str = "inline", license: str = ""
 ) -> Document:
-    """Build a Document from inline text; ``doc_id`` is derived from the text only."""
+    """Build a Document from inline text; ``doc_id`` is derived from the text only.
+
+    The id is hashed with an ``inline\\0`` prefix, which no file path can contain, so inline text
+    can never take the id of a file.
+    """
     text = _normalise_newlines(text)
     if len(text) > MAX_TEXT_CHARS:
         raise ValueError(f"text too large ({len(text)} chars > {MAX_TEXT_CHARS})")
     digest = _sha256_hex(text.encode("utf-8"))
     return Document(
-        doc_id=digest[:16],
+        doc_id=_sha256_hex(b"inline\0" + text.encode("utf-8"))[:16],
         title=title,
         source=source,
         license=license,

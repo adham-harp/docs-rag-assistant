@@ -26,6 +26,8 @@ def test_defaults(monkeypatch):
 def test_env_override(monkeypatch):
     monkeypatch.setenv("TOP_K", "9")
     monkeypatch.setenv("LLM_PROVIDER", "openai_compat")
+    monkeypatch.setenv("LLM_MODEL", "m")
+    monkeypatch.setenv("LLM_BASE_URL", "http://localhost:11434/v1")
     s = make()
     assert s.top_k == 9
     assert s.llm_provider == "openai_compat"
@@ -85,3 +87,41 @@ def test_out_of_range_rejected(kwargs):
 )
 def test_boundary_values_accepted(kwargs):
     make(**kwargs)
+
+
+def llm(**kwargs) -> Settings:
+    values = {"llm_provider": "openai_compat", "llm_model": "m", "llm_base_url": "http://h/v1"}
+    return make(**(values | kwargs))
+
+
+@pytest.mark.parametrize("url", ["http://localhost:11434/v1", "https://api.example.com"])
+def test_llm_url_accepted(url):
+    llm(llm_base_url=url)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"llm_model": ""},
+        {"llm_model": "  "},
+        {"llm_base_url": ""},
+        {"llm_base_url": "localhost:11434"},
+        {"llm_base_url": "ftp://h"},
+        {"llm_base_url": "http://"},
+        {"llm_base_url": "http://user:pw@h/v1"},
+        {"llm_base_url": "http://h/v1?key=1"},
+        {"llm_base_url": "http://h/v1#x"},
+        {"llm_base_url": "http://h:notaport/v1"},
+    ],
+)
+def test_llm_settings_rejected(kwargs):
+    with pytest.raises(ValidationError):
+        llm(**kwargs)
+
+
+def test_validation_errors_hide_the_input():
+    key = "sk-must-not-appear-123456"
+    for kwargs in ({"llm_model": ""}, {"top_k": 99}, {"llm_base_url": f"http://u:{key}@h"}):
+        with pytest.raises(ValidationError) as exc:
+            llm(llm_api_key=key, **kwargs)
+        assert key not in str(exc.value) and "input_value" not in str(exc.value)

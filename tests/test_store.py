@@ -365,3 +365,17 @@ def test_add_rejects_non_finite_without_mutating(filled, bad):
     with pytest.raises(ValueError, match="finite"):
         filled.add(doc, chunks, vectors)
     assert filled.n_chunks == 4 and len(filled.chunks_of("d1")) == 2
+
+
+def test_meta_is_written_last(filled, tmp_path, monkeypatch):
+    written = []
+    real = store_mod._write_text
+    real_save = np.save
+    monkeypatch.setattr(
+        store_mod, "_write_text", lambda p, t: (written.append(p.name), real(p, t))[1]
+    )
+    monkeypatch.setattr(
+        store_mod.np, "save", lambda f, a: (written.append("vectors.npy"), real_save(f, a))[1]
+    )
+    filled.save(tmp_path)
+    assert written[-2] == "meta.json" and written[-1].startswith("CURRENT.tmp")

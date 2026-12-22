@@ -115,7 +115,8 @@ def test_broken_pdf_is_loader_error(tmp_path):
 def test_inline_document():
     doc = make_inline_document("Note", "hello\r\nworld", license="CC0-1.0")
     assert doc.text == "hello\nworld"
-    assert doc.doc_id == hashlib.sha256(b"hello\nworld").hexdigest()[:16]
+    assert doc.sha256 == hashlib.sha256(b"hello\nworld").hexdigest()
+    assert doc.doc_id == hashlib.sha256(b"inline\0hello\nworld").hexdigest()[:16]
     assert doc.source == "inline" and doc.license == "CC0-1.0"
     assert make_inline_document("Other title", "hello\nworld").doc_id == doc.doc_id
 
@@ -300,3 +301,9 @@ def test_pdf_char_budget(monkeypatch):
     monkeypatch.setattr(loaders, "MAX_TEXT_CHARS", 20)
     with pytest.raises(LoaderError, match="text too large"):
         load_file(FIX, "lighthouse.pdf")
+
+
+def test_pdf_surrogates_are_replaced(tmp_path, monkeypatch):
+    (tmp_path / "a.pdf").write_bytes(b"x")
+    monkeypatch.setattr(loaders, "_read_pdf", lambda raw, rel: "bad \ud800 text")
+    assert load_file(tmp_path, "a.pdf").text == "bad ? text"

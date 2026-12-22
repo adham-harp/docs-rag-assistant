@@ -1,13 +1,19 @@
 """Application settings, read from environment variables and an optional .env file."""
 
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        hide_input_in_errors=True,  # the input holds the API key
+    )
 
     embedding_backend: Literal["hash", "st"] = "hash"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
@@ -30,6 +36,32 @@ class Settings(BaseSettings):
     def _check_overlap(self) -> "Settings":
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError("chunk_overlap must be smaller than chunk_size")
+        return self
+
+    @model_validator(mode="after")
+    def _check_llm(self) -> "Settings":
+        if self.llm_provider != "openai_compat":
+            return self
+        if not self.llm_model.strip():
+            raise ValueError("LLM_MODEL is required with LLM_PROVIDER=openai_compat")
+        # Messages never quote the URL: it may hold a password.
+        message = (
+            "LLM_BASE_URL must be an http(s) URL with a host and without user info, "
+            "query or fragment"
+        )
+        try:
+            url = urlsplit(self.llm_base_url)
+            _ = url.port  # raises on an invalid port
+        except ValueError:
+            raise ValueError(message) from None
+        if (
+            url.scheme not in ("http", "https")
+            or not url.hostname
+            or "@" in url.netloc
+            or "?" in self.llm_base_url
+            or "#" in self.llm_base_url
+        ):
+            raise ValueError(message)
         return self
 
 

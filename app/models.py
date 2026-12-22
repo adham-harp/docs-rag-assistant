@@ -18,6 +18,7 @@ class Document:
     n_chars: int
     ingested_at: str
     text: str = ""
+    chunking: str = ""  # "size/overlap" used to chunk it
 
     def to_dict(self, include_text: bool = False) -> dict[str, Any]:
         """Return a JSON-friendly dict. The text is omitted unless ``include_text``."""
@@ -37,6 +38,7 @@ class Document:
             n_chars=int(data["n_chars"]),
             ingested_at=str(data["ingested_at"]),
             text=str(data.get("text", "")),
+            chunking=str(data.get("chunking", "")),
         )
 
 
