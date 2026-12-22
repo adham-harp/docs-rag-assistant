@@ -66,3 +66,11 @@ class Chunk:
             start_char=int(data["start_char"]),
             end_char=int(data["end_char"]),
         )
+
+
+@dataclass(frozen=True)
+class ScoredChunk:
+    """A chunk returned by a vector search with its cosine similarity ``score``."""
+
+    chunk: Chunk
+    score: float
