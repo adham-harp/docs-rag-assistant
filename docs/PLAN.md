@@ -82,6 +82,8 @@ stack is updated to match (honesty rule).
 - `LLM_API_KEY` is a pydantic `SecretStr`: never in logs, `/health`, error messages or eval result files. With a
   hosted API the retrieved chunks leave the machine (README says so). Document text is untrusted prompt input
   (prompt injection); answers are only displayed with their sources, never executed.
+- Added day 4: the extractive backend also abstains unless some sentence of a chunk above `MIN_SCORE` shares a
+  non-stopword token with the question.
 
 ### 3.4 Python version policy
 
@@ -113,6 +115,13 @@ stack is updated to match (honesty rule).
 All bodies are JSON, validated with pydantic. Errors use FastAPI's `{"detail": ...}` shape.
 No authentication (non-goal): the service is for localhost only. `/ingest` writes to disk, so README and the Docker
 example publish the port on `127.0.0.1` only (`-p 127.0.0.1:8000:8000`) and README lists this under limitations.
+
+Added day 4:
+- Inline `doc_id = sha256("inline\0" + text)[:16]`, a namespace of its own so inline text never takes a file's id
+  (this replaces the formula under `/ingest`). The stored `sha256` is that of the text.
+- If an existing index cannot be loaded at startup, `/health` answers `"status": "degraded"` and `/ingest` and `/ask`
+  answer 503 until the index is deleted or rebuilt.
+- Chunk caps: 5,000 per document and 20,000 in the whole index; a document over a cap is reported in `skipped`.
 
 ### GET /health
 200: `{"status": "ok", "embedder": "hash", "llm": "extractive", "documents": 12, "chunks": 340}`

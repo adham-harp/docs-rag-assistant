@@ -1,0 +1,38 @@
+# Day 4 manual acceptance. Server: INDEX_DIR=.index/day4_smoke_v2 python -m uvicorn app.main:app --host 127.0.0.1 --port 8765
+
+$ curl -s -i http://127.0.0.1:8765/health
+HTTP/1.1 200 OK
+date: Tue, 22 Dec 2026 17:42:57 GMT
+server: uvicorn
+content-length: 77
+content-type: application/json
+
+{"status":"ok","embedder":"hash","llm":"extractive","documents":0,"chunks":0}
+
+$ curl -s -i -X POST http://127.0.0.1:8765/ingest -H 'Content-Type: application/json' -d '{"paths": ["*"]}'
+HTTP/1.1 200 OK
+date: Tue, 22 Dec 2026 17:42:57 GMT
+server: uvicorn
+content-length: 1199
+content-type: application/json
+
+{"ingested":[{"doc_id":"ab62141cf4df343e","title":"Bigger Applications - Multiple Files","chunks":39},{"doc_id":"916cdec7b3343542","title":"Body - Nested Models","chunks":16},{"doc_id":"ed74f9909026d5d2","title":"Request Body","chunks":15},{"doc_id":"adf0f047856d5ee8","title":"CORS (Cross-Origin Resource Sharing)","chunks":12},{"doc_id":"d0cdba664ac7b0c4","title":"Extra Models","chunks":14},{"doc_id":"18553c9dc8a94645","title":"First Steps","chunks":33},{"doc_id":"cf528bea044d1958","title":"Handling Errors","chunks":19},{"doc_id":"31840c838a9a1274","title":"Path Parameters and Numeric Validations","chunks":13},{"doc_id":"10cc43b145baf1d0","title":"Path Parameters","chunks":22},{"doc_id":"a20fd28fb8da068b","title":"Query Parameters and String Validations","chunks":35},{"doc_id":"a684faf26dd1b1a9","title":"Request Files","chunks":16},{"doc_id":"78619f8c14f10be3","title":"Response Model - Return Type","chunks":31},{"doc_id":"9d74fbbdc45b9a9e","title":"Declare Request Example Data","chunks":22},{"doc_id":"0762df76478ce46b","title":"SQL (Relational) Databases","chunks":35},{"doc_id":"1c33934c87b45b1a","title":"Testing","chunks":11}],"skipped":[],"total_documents":15,"total_chunks":333}
+
+$ curl -s -i -X POST http://127.0.0.1:8765/ask -H 'Content-Type: application/json' -d '{"question": "How do I declare a request body with a Pydantic model?"}'
+HTTP/1.1 200 OK
+date: Tue, 22 Dec 2026 17:42:58 GMT
+server: uvicorn
+content-length: 2738
+content-type: application/json
+
+{"answer":"To declare a **request** body, you use [Pydantic](https://pydantic.dev/docs/) models with all their power and benefits. [1] * If the parameter is declared to be of the type of a **Pydantic model**, it will be interpreted as a request **body**. [5] You can also declare a response using a plain arbitrary `dict`, declaring just the type of the keys and values, without using a Pydantic model. [4]","sources":[{"rank":1,"doc_id":"ed74f9909026d5d2","title":"Request Body","source":"data/raw/fastapi_body.md","chunk_id":"ed74f9909026d5d2:0","score":0.258,"snippet":"# Request Body { #request-body }\n\nWhen you need to send data from a client (let's say, a browser) to your API, you send it as a **request body**.\n\nA **request** body is data sent by the client to your API. A **response** body is the data your API sends to the client.\n\nYour API almost always has to s"},{"rank":2,"doc_id":"916cdec7b3343542","title":"Body - Nested Models","source":"data/raw/fastapi_body-nested-models.md","chunk_id":"916cdec7b3343542:5","score":0.2496,"snippet":"## Nested Models { #nested-models }\n\nEach attribute of a Pydantic model has a type.\n\nBut that type can itself be another Pydantic model.\n\nSo, you can declare deeply nested JSON \"objects\" with specific attribute names, types and validations.\n\nAll that, arbitrarily nested."},{"rank":3,"doc_id":"10cc43b145baf1d0","title":"Path Parameters","source":"data/raw/fastapi_path-params.md","chunk_id":"10cc43b145baf1d0:12","score":0.2409,"snippet":"### Declare a *path parameter* { #declare-a-path-parameter }\n\nThen create a *path parameter* with a type annotation using the enum class you created (`ModelName`):\n\n{* ../../docs_src/path_params/tutorial005.py hl[16] *}"},{"rank":4,"doc_id":"d0cdba664ac7b0c4","title":"Extra Models","source":"data/raw/fastapi_extra-models.md","chunk_id":"d0cdba664ac7b0c4:12","score":0.2097,"snippet":"## Response with arbitrary `dict` { #response-with-arbitrary-dict }\n\nYou can also declare a response using a plain arbitrary `dict`, declaring just the type of the keys and values, without using a Pydantic model.\n\nThis is useful if you don't know the valid field/attribute names (that would be needed"},{"rank":5,"doc_id":"ed74f9909026d5d2","title":"Request Body","source":"data/raw/fastapi_body.md","chunk_id":"ed74f9909026d5d2:12","score":0.2094,"snippet":"## Request body + path + query parameters { #request-body-path-query-parameters }\n\nYou can also declare **body**, **path** and **query** parameters, all at the same time.\n\n**FastAPI** will recognize each of them and take the data from the correct place.\n\n{* ../../docs_src/body/tutorial004.py hl[16] "}],"backend":{"embedder":"hash","llm":"extractive","fallback":false}}
+
+$ curl -s -i http://127.0.0.1:8765/health
+HTTP/1.1 200 OK
+date: Tue, 22 Dec 2026 17:42:58 GMT
+server: uvicorn
+content-length: 80
+content-type: application/json
+
+{"status":"ok","embedder":"hash","llm":"extractive","documents":15,"chunks":333}
+
