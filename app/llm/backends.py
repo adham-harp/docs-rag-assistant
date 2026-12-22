@@ -57,7 +57,11 @@ def _tokens(text: str) -> set[str]:
 
 
 def _sentences(text: str) -> list[str]:
-    """Sentences of the prose in ``text`` (headings, code blocks and include lines skipped)."""
+    """Sentences of the prose in ``text``.
+
+    Headings, fenced code blocks and include lines are skipped, but a code block split across two
+    chunks may not be recognised, so a line of code can be returned.
+    """
     lines = text.split("\n")
     found: list[str] = []
     paragraph: list[str] = []  # consecutive prose lines of one hard-wrapped paragraph
