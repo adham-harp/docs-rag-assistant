@@ -1,0 +1,979 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "git_commit": "7c036bfb871e8f45c991c248e8fc8f1f24b02f36",
+  "git_dirty": false,
+  "settings": {
+    "embedder": "hash",
+    "embedder_config": {
+      "dim": 1024,
+      "features": "word unigrams+bigrams",
+      "hash": "blake2b-8",
+      "tf": "sublinear"
+    },
+    "llm": "extractive",
+    "chunk_size": 1200,
+    "chunk_overlap": 120,
+    "top_k": 5,
+    "min_score": 0.05,
+    "k": [
+      1,
+      3,
+      5
+    ],
+    "retrieve_chunks": 50
+  },
+  "versions": {
+    "python": "3.10.12",
+    "numpy": "2.2.6",
+    "pypdf": "7.3.1"
+  },
+  "platform": {
+    "system": "Linux",
+    "machine": "x86_64"
+  },
+  "corpus": {
+    "data_dir": "data/raw",
+    "documents": 15,
+    "chunks": 277,
+    "fingerprint_sha256": "326d38c1c884a1702893b68d9b84b83f27a3f250f4c6b22c8436a98b0f4f4b3a"
+  },
+  "questions": {
+    "file": "eval/questions.jsonl",
+    "sha256": "7fd26e8615879decd135e26a2eeb6c98b85904a945de7d4273df7557c219950f",
+    "total": 30,
+    "by_type": {
+      "factual": 12,
+      "multi-doc": 5,
+      "paraphrase": 8,
+      "unanswerable": 5
+    }
+  },
+  "wall_time_seconds": 0.859,
+  "metrics": {
+    "ranking": "unique documents from the top 50 chunks",
+    "answerable_questions": 25,
+    "hit_rate": {
+      "@1": {
+        "count": 12,
+        "total": 25,
+        "rate": 0.48
+      },
+      "@3": {
+        "count": 16,
+        "total": 25,
+        "rate": 0.64
+      },
+      "@5": {
+        "count": 20,
+        "total": 25,
+        "rate": 0.8
+      }
+    },
+    "mrr": {
+      "@1": 0.48,
+      "@3": 0.56,
+      "@5": 0.592
+    },
+    "multi_doc_recall": {
+      "@1": {
+        "found": 3,
+        "expected": 10,
+        "mean": 0.3
+      },
+      "@3": {
+        "found": 6,
+        "expected": 10,
+        "mean": 0.6
+      },
+      "@5": {
+        "found": 8,
+        "expected": 10,
+        "mean": 0.8
+      }
+    },
+    "ask_top_k_hit": {
+      "count": 17,
+      "total": 25
+    },
+    "abstain": {
+      "unanswerable_abstained": 1,
+      "unanswerable_total": 5,
+      "answerable_wrongly_abstained": 0,
+      "answerable_total": 25
+    },
+    "by_type": {
+      "factual": {
+        "questions": 12,
+        "hit_rate": {
+          "@1": {
+            "count": 9,
+            "total": 12,
+            "rate": 0.75
+          },
+          "@3": {
+            "count": 11,
+            "total": 12,
+            "rate": 0.916667
+          },
+          "@5": {
+            "count": 11,
+            "total": 12,
+            "rate": 0.916667
+          }
+        },
+        "mrr": {
+          "@1": 0.75,
+          "@3": 0.833333,
+          "@5": 0.833333
+        },
+        "abstained": 0
+      },
+      "multi-doc": {
+        "questions": 5,
+        "hit_rate": {
+          "@1": {
+            "count": 3,
+            "total": 5,
+            "rate": 0.6
+          },
+          "@3": {
+            "count": 4,
+            "total": 5,
+            "rate": 0.8
+          },
+          "@5": {
+            "count": 4,
+            "total": 5,
+            "rate": 0.8
+          }
+        },
+        "mrr": {
+          "@1": 0.6,
+          "@3": 0.7,
+          "@5": 0.7
+        },
+        "abstained": 0
+      },
+      "paraphrase": {
+        "questions": 8,
+        "hit_rate": {
+          "@1": {
+            "count": 0,
+            "total": 8,
+            "rate": 0.0
+          },
+          "@3": {
+            "count": 1,
+            "total": 8,
+            "rate": 0.125
+          },
+          "@5": {
+            "count": 5,
+            "total": 8,
+            "rate": 0.625
+          }
+        },
+        "mrr": {
+          "@1": 0.0,
+          "@3": 0.0625,
+          "@5": 0.1625
+        },
+        "abstained": 0
+      },
+      "unanswerable": {
+        "questions": 5,
+        "abstained": 1
+      }
+    }
+  },
+  "per_question": [
+    {
+      "id": "q01",
+      "type": "factual",
+      "expected_sources": [
+        "fastapi_cors.md"
+      ],
+      "expected_heading": "Use CORSMiddleware",
+      "ranks": {
+        "fastapi_cors.md": null
+      },
+      "first_rank": null,
+      "top_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_first-steps.md",
+        "fastapi_sql-databases.md",
+        "fastapi_response-model.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_bigger-applications.md"
+      ],
+      "ask_top_k_hit": false
+    },
+    {
+      "id": "q02",
+      "type": "factual",
+      "expected_sources": [
+        "fastapi_request-files.md"
+      ],
+      "expected_heading": "Request Files",
+      "ranks": {
+        "fastapi_request-files.md": 1
+      },
+      "first_rank": 1,
+      "top_documents": [
+        "fastapi_request-files.md",
+        "fastapi_schema-extra-example.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_testing.md",
+        "fastapi_sql-databases.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_request-files.md",
+        "fastapi_schema-extra-example.md",
+        "fastapi_bigger-applications.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q03",
+      "type": "factual",
+      "expected_sources": [
+        "fastapi_query-params-str-validations.md"
+      ],
+      "expected_heading": "Exclude parameters from OpenAPI",
+      "ranks": {
+        "fastapi_query-params-str-validations.md": 1
+      },
+      "first_rank": 1,
+      "top_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_path-params-numeric-validations.md",
+        "fastapi_first-steps.md",
+        "fastapi_body.md",
+        "fastapi_testing.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_path-params-numeric-validations.md",
+        "fastapi_first-steps.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q04",
+      "type": "factual",
+      "expected_sources": [
+        "fastapi_handling-errors.md"
+      ],
+      "expected_heading": "Install custom exception handlers",
+      "ranks": {
+        "fastapi_handling-errors.md": 1
+      },
+      "first_rank": 1,
+      "top_documents": [
+        "fastapi_handling-errors.md",
+        "fastapi_schema-extra-example.md",
+        "fastapi_first-steps.md",
+        "fastapi_path-params.md",
+        "fastapi_query-params-str-validations.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_handling-errors.md",
+        "fastapi_schema-extra-example.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q05",
+      "type": "factual",
+      "expected_sources": [
+        "fastapi_path-params-numeric-validations.md"
+      ],
+      "expected_heading": "Number validations: greater than or equal",
+      "ranks": {
+        "fastapi_path-params-numeric-validations.md": 1
+      },
+      "first_rank": 1,
+      "top_documents": [
+        "fastapi_path-params-numeric-validations.md",
+        "fastapi_path-params.md",
+        "fastapi_testing.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_body.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_path-params-numeric-validations.md",
+        "fastapi_path-params.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q06",
+      "type": "factual",
+      "expected_sources": [
+        "fastapi_path-params.md"
+      ],
+      "expected_heading": "Path parameters containing paths",
+      "ranks": {
+        "fastapi_path-params.md": 1
+      },
+      "first_rank": 1,
+      "top_documents": [
+        "fastapi_path-params.md",
+        "fastapi_path-params-numeric-validations.md",
+        "fastapi_body-nested-models.md",
+        "fastapi_schema-extra-example.md",
+        "fastapi_first-steps.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_path-params.md",
+        "fastapi_path-params-numeric-validations.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q07",
+      "type": "factual",
+      "expected_sources": [
+        "fastapi_bigger-applications.md"
+      ],
+      "expected_heading": "Another module with APIRouter",
+      "ranks": {
+        "fastapi_bigger-applications.md": 2
+      },
+      "first_rank": 2,
+      "top_documents": [
+        "fastapi_sql-databases.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_cors.md",
+        "fastapi_extra-models.md",
+        "fastapi_path-params.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_sql-databases.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_cors.md",
+        "fastapi_extra-models.md",
+        "fastapi_path-params.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q08",
+      "type": "factual",
+      "expected_sources": [
+        "fastapi_first-steps.md",
+        "fastapi_bigger-applications.md"
+      ],
+      "expected_heading": "Configure the app entrypoint in pyproject.toml",
+      "ranks": {
+        "fastapi_first-steps.md": 1,
+        "fastapi_bigger-applications.md": 2
+      },
+      "first_rank": 1,
+      "top_documents": [
+        "fastapi_first-steps.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_body-nested-models.md",
+        "fastapi_query-params-str-validations.md",
+        "fastapi_testing.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_first-steps.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_body-nested-models.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q09",
+      "type": "factual",
+      "expected_sources": [
+        "fastapi_sql-databases.md"
+      ],
+      "expected_heading": "Create an Engine",
+      "ranks": {
+        "fastapi_sql-databases.md": 1
+      },
+      "first_rank": 1,
+      "top_documents": [
+        "fastapi_sql-databases.md",
+        "fastapi_first-steps.md",
+        "fastapi_response-model.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_handling-errors.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_sql-databases.md",
+        "fastapi_first-steps.md",
+        "fastapi_response-model.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q10",
+      "type": "factual",
+      "expected_sources": [
+        "fastapi_testing.md"
+      ],
+      "expected_heading": "Using TestClient",
+      "ranks": {
+        "fastapi_testing.md": 1
+      },
+      "first_rank": 1,
+      "top_documents": [
+        "fastapi_testing.md",
+        "fastapi_schema-extra-example.md",
+        "fastapi_first-steps.md",
+        "fastapi_handling-errors.md",
+        "fastapi_request-files.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_testing.md",
+        "fastapi_schema-extra-example.md",
+        "fastapi_first-steps.md",
+        "fastapi_handling-errors.md",
+        "fastapi_request-files.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q11",
+      "type": "factual",
+      "expected_sources": [
+        "fastapi_response-model.md"
+      ],
+      "expected_heading": "Use the response_model_exclude_unset parameter",
+      "ranks": {
+        "fastapi_response-model.md": 2
+      },
+      "first_rank": 2,
+      "top_documents": [
+        "fastapi_sql-databases.md",
+        "fastapi_response-model.md",
+        "fastapi_body-nested-models.md",
+        "fastapi_extra-models.md",
+        "fastapi_request-files.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_sql-databases.md",
+        "fastapi_response-model.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q12",
+      "type": "factual",
+      "expected_sources": [
+        "fastapi_schema-extra-example.md"
+      ],
+      "expected_heading": "Using the openapi_examples Parameter",
+      "ranks": {
+        "fastapi_schema-extra-example.md": 1
+      },
+      "first_rank": 1,
+      "top_documents": [
+        "fastapi_schema-extra-example.md",
+        "fastapi_body-nested-models.md",
+        "fastapi_testing.md",
+        "fastapi_path-params-numeric-validations.md",
+        "fastapi_sql-databases.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_schema-extra-example.md",
+        "fastapi_body-nested-models.md",
+        "fastapi_testing.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q13",
+      "type": "paraphrase",
+      "expected_sources": [
+        "fastapi_body-nested-models.md"
+      ],
+      "expected_heading": "Set types",
+      "ranks": {
+        "fastapi_body-nested-models.md": 5
+      },
+      "first_rank": 5,
+      "top_documents": [
+        "fastapi_handling-errors.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_path-params-numeric-validations.md",
+        "fastapi_sql-databases.md",
+        "fastapi_body-nested-models.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_handling-errors.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_path-params-numeric-validations.md",
+        "fastapi_sql-databases.md"
+      ],
+      "ask_top_k_hit": false
+    },
+    {
+      "id": "q14",
+      "type": "paraphrase",
+      "expected_sources": [
+        "fastapi_extra-models.md",
+        "fastapi_sql-databases.md"
+      ],
+      "expected_heading": "Reduce duplication",
+      "ranks": {
+        "fastapi_extra-models.md": 7,
+        "fastapi_sql-databases.md": 5
+      },
+      "first_rank": 5,
+      "top_documents": [
+        "fastapi_handling-errors.md",
+        "fastapi_response-model.md",
+        "fastapi_path-params-numeric-validations.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_sql-databases.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_handling-errors.md",
+        "fastapi_response-model.md",
+        "fastapi_path-params-numeric-validations.md"
+      ],
+      "ask_top_k_hit": false
+    },
+    {
+      "id": "q15",
+      "type": "paraphrase",
+      "expected_sources": [
+        "fastapi_path-params.md"
+      ],
+      "expected_heading": "Order matters",
+      "ranks": {
+        "fastapi_path-params.md": 12
+      },
+      "first_rank": 12,
+      "top_documents": [
+        "fastapi_sql-databases.md",
+        "fastapi_extra-models.md",
+        "fastapi_response-model.md",
+        "fastapi_query-params-str-validations.md",
+        "fastapi_testing.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_sql-databases.md",
+        "fastapi_extra-models.md",
+        "fastapi_response-model.md"
+      ],
+      "ask_top_k_hit": false
+    },
+    {
+      "id": "q16",
+      "type": "paraphrase",
+      "expected_sources": [
+        "fastapi_response-model.md",
+        "fastapi_sql-databases.md"
+      ],
+      "expected_heading": "Add an output model",
+      "ranks": {
+        "fastapi_response-model.md": 6,
+        "fastapi_sql-databases.md": 5
+      },
+      "first_rank": 5,
+      "top_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_extra-models.md",
+        "fastapi_handling-errors.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_sql-databases.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_extra-models.md",
+        "fastapi_handling-errors.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_sql-databases.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q17",
+      "type": "paraphrase",
+      "expected_sources": [
+        "fastapi_testing.md"
+      ],
+      "expected_heading": "Using TestClient",
+      "ranks": {
+        "fastapi_testing.md": 12
+      },
+      "first_rank": 12,
+      "top_documents": [
+        "fastapi_body-nested-models.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_handling-errors.md",
+        "fastapi_first-steps.md",
+        "fastapi_path-params.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_body-nested-models.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_handling-errors.md",
+        "fastapi_first-steps.md"
+      ],
+      "ask_top_k_hit": false
+    },
+    {
+      "id": "q18",
+      "type": "paraphrase",
+      "expected_sources": [
+        "fastapi_body.md"
+      ],
+      "expected_heading": "Request Body",
+      "ranks": {
+        "fastapi_body.md": 5
+      },
+      "first_rank": 5,
+      "top_documents": [
+        "fastapi_path-params.md",
+        "fastapi_cors.md",
+        "fastapi_sql-databases.md",
+        "fastapi_query-params-str-validations.md",
+        "fastapi_body.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_path-params.md",
+        "fastapi_cors.md",
+        "fastapi_sql-databases.md",
+        "fastapi_query-params-str-validations.md"
+      ],
+      "ask_top_k_hit": false
+    },
+    {
+      "id": "q19",
+      "type": "paraphrase",
+      "expected_sources": [
+        "fastapi_query-params-str-validations.md"
+      ],
+      "expected_heading": "Deprecating parameters",
+      "ranks": {
+        "fastapi_query-params-str-validations.md": 11
+      },
+      "first_rank": 11,
+      "top_documents": [
+        "fastapi_sql-databases.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_response-model.md",
+        "fastapi_extra-models.md",
+        "fastapi_testing.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_sql-databases.md",
+        "fastapi_bigger-applications.md"
+      ],
+      "ask_top_k_hit": false
+    },
+    {
+      "id": "q20",
+      "type": "paraphrase",
+      "expected_sources": [
+        "fastapi_handling-errors.md"
+      ],
+      "expected_heading": "Override request validation exceptions",
+      "ranks": {
+        "fastapi_handling-errors.md": 2
+      },
+      "first_rank": 2,
+      "top_documents": [
+        "fastapi_schema-extra-example.md",
+        "fastapi_handling-errors.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_path-params-numeric-validations.md",
+        "fastapi_body.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_schema-extra-example.md",
+        "fastapi_handling-errors.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_path-params-numeric-validations.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q21",
+      "type": "multi-doc",
+      "expected_sources": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_path-params-numeric-validations.md"
+      ],
+      "expected_heading": null,
+      "ranks": {
+        "fastapi_query-params-str-validations.md": 5,
+        "fastapi_path-params-numeric-validations.md": 1
+      },
+      "first_rank": 1,
+      "top_documents": [
+        "fastapi_path-params-numeric-validations.md",
+        "fastapi_first-steps.md",
+        "fastapi_path-params.md",
+        "fastapi_response-model.md",
+        "fastapi_query-params-str-validations.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_path-params-numeric-validations.md",
+        "fastapi_first-steps.md",
+        "fastapi_path-params.md",
+        "fastapi_response-model.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q22",
+      "type": "multi-doc",
+      "expected_sources": [
+        "fastapi_request-files.md",
+        "fastapi_testing.md"
+      ],
+      "expected_heading": null,
+      "ranks": {
+        "fastapi_request-files.md": 1,
+        "fastapi_testing.md": 2
+      },
+      "first_rank": 1,
+      "top_documents": [
+        "fastapi_request-files.md",
+        "fastapi_testing.md",
+        "fastapi_sql-databases.md",
+        "fastapi_response-model.md",
+        "fastapi_body.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_request-files.md",
+        "fastapi_testing.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q23",
+      "type": "multi-doc",
+      "expected_sources": [
+        "fastapi_body-nested-models.md",
+        "fastapi_extra-models.md"
+      ],
+      "expected_heading": null,
+      "ranks": {
+        "fastapi_body-nested-models.md": 6,
+        "fastapi_extra-models.md": 13
+      },
+      "first_rank": 6,
+      "top_documents": [
+        "fastapi_response-model.md",
+        "fastapi_first-steps.md",
+        "fastapi_body.md",
+        "fastapi_sql-databases.md",
+        "fastapi_bigger-applications.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_response-model.md",
+        "fastapi_first-steps.md",
+        "fastapi_body.md",
+        "fastapi_sql-databases.md"
+      ],
+      "ask_top_k_hit": false
+    },
+    {
+      "id": "q24",
+      "type": "multi-doc",
+      "expected_sources": [
+        "fastapi_sql-databases.md",
+        "fastapi_response-model.md"
+      ],
+      "expected_heading": null,
+      "ranks": {
+        "fastapi_sql-databases.md": 3,
+        "fastapi_response-model.md": 2
+      },
+      "first_rank": 2,
+      "top_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_response-model.md",
+        "fastapi_sql-databases.md",
+        "fastapi_extra-models.md",
+        "fastapi_path-params-numeric-validations.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_response-model.md",
+        "fastapi_sql-databases.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q25",
+      "type": "multi-doc",
+      "expected_sources": [
+        "fastapi_bigger-applications.md",
+        "fastapi_testing.md"
+      ],
+      "expected_heading": null,
+      "ranks": {
+        "fastapi_bigger-applications.md": 1,
+        "fastapi_testing.md": 5
+      },
+      "first_rank": 1,
+      "top_documents": [
+        "fastapi_bigger-applications.md",
+        "fastapi_first-steps.md",
+        "fastapi_extra-models.md",
+        "fastapi_response-model.md",
+        "fastapi_testing.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_bigger-applications.md",
+        "fastapi_first-steps.md",
+        "fastapi_extra-models.md",
+        "fastapi_response-model.md",
+        "fastapi_testing.md"
+      ],
+      "ask_top_k_hit": true
+    },
+    {
+      "id": "q26",
+      "type": "unanswerable",
+      "expected_sources": [],
+      "expected_heading": null,
+      "ranks": {},
+      "first_rank": null,
+      "top_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_first-steps.md",
+        "fastapi_handling-errors.md",
+        "fastapi_cors.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_first-steps.md",
+        "fastapi_handling-errors.md"
+      ],
+      "ask_top_k_hit": false
+    },
+    {
+      "id": "q27",
+      "type": "unanswerable",
+      "expected_sources": [],
+      "expected_heading": null,
+      "ranks": {},
+      "first_rank": null,
+      "top_documents": [
+        "fastapi_sql-databases.md",
+        "fastapi_first-steps.md",
+        "fastapi_testing.md",
+        "fastapi_path-params.md",
+        "fastapi_response-model.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_sql-databases.md",
+        "fastapi_first-steps.md",
+        "fastapi_testing.md"
+      ],
+      "ask_top_k_hit": false
+    },
+    {
+      "id": "q28",
+      "type": "unanswerable",
+      "expected_sources": [],
+      "expected_heading": null,
+      "ranks": {},
+      "first_rank": null,
+      "top_documents": [
+        "fastapi_response-model.md",
+        "fastapi_sql-databases.md",
+        "fastapi_body-nested-models.md",
+        "fastapi_bigger-applications.md",
+        "fastapi_query-params-str-validations.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_response-model.md",
+        "fastapi_sql-databases.md",
+        "fastapi_body-nested-models.md"
+      ],
+      "ask_top_k_hit": false
+    },
+    {
+      "id": "q29",
+      "type": "unanswerable",
+      "expected_sources": [],
+      "expected_heading": null,
+      "ranks": {},
+      "first_rank": null,
+      "top_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_cors.md",
+        "fastapi_first-steps.md",
+        "fastapi_sql-databases.md",
+        "fastapi_bigger-applications.md"
+      ],
+      "abstained": false,
+      "ask_top_k_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_cors.md",
+        "fastapi_first-steps.md",
+        "fastapi_sql-databases.md",
+        "fastapi_bigger-applications.md"
+      ],
+      "ask_top_k_hit": false
+    },
+    {
+      "id": "q30",
+      "type": "unanswerable",
+      "expected_sources": [],
+      "expected_heading": null,
+      "ranks": {},
+      "first_rank": null,
+      "top_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_schema-extra-example.md",
+        "fastapi_first-steps.md",
+        "fastapi_path-params.md",
+        "fastapi_cors.md"
+      ],
+      "abstained": true,
+      "ask_top_k_documents": [
+        "fastapi_query-params-str-validations.md",
+        "fastapi_schema-extra-example.md",
+        "fastapi_first-steps.md",
+        "fastapi_path-params.md"
+      ],
+      "ask_top_k_hit": false
+    }
+  ]
+}

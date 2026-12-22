@@ -1,29 +1,273 @@
 # docs-rag-assistant
 
-Ask questions about your own documents: ingest, retrieve, answer with sources, and measure the quality.
+Question answering over your own documents, served by FastAPI. It splits `.md`, `.txt` and
+text-based `.pdf` files (or inline text) into chunks, keeps a local vector index, and answers a
+question with sentences quoted from the best matching chunks, together with their sources.
 
-> **Status: in progress.** This README is filled in as features land. Only finished, tested features are listed below.
+It runs without API keys or model downloads. The default embedder is a hashing embedder that
+matches words, not meaning, and the default answer backend quotes text instead of writing new
+text. Both have clear limits: see [Evaluation](#evaluation) and [Limitations](#limitations).
+
+The repository includes a sample corpus: 15 pages of the FastAPI tutorial in `data/raw/`.
+
+## What it does
+
+- `POST /ingest`: add files from the data directory, or inline text. Unchanged files are skipped,
+  edited files are re-chunked, and the index is saved to disk.
+- `POST /ask`: retrieve the top chunks and answer with `[n]` citations that point into `sources`,
+  or reply "I could not find this in the indexed documents."
+- `GET /health`: status, backends and index size.
+- Optional: an OpenAI-compatible chat backend, which falls back to the quoting backend on failure.
+- Optional: a sentence-transformers embedder (never run against the real library, see
+  [Limitations](#limitations)).
+- A re-runnable retrieval evaluation in `eval/`.
+
+## Quickstart
+
+Python 3.12 is the target version but not yet verified. The tests and results here were produced
+with Python 3.10, which also works but is end-of-life. Run every command from the repository root.
+
+### Linux and macOS
+
+Checked on Linux with Python 3.10; not run on macOS.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal:
+
+```bash
+curl -X POST http://127.0.0.1:8000/ingest \
+  -H 'Content-Type: application/json' -d '{"paths": ["*"]}'
+curl -X POST http://127.0.0.1:8000/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"question": "How do I declare a request body with a Pydantic model?"}'
+```
+
+### Windows (PowerShell)
+
+Not verified on Windows.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/ingest `
+  -ContentType 'application/json' -Body '{"paths": ["*"]}'
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/ask `
+  -ContentType 'application/json' `
+  -Body '{"question": "How do I declare a request body with a Pydantic model?"}'
+```
+
+### Docker
+
+The image has not been built or run yet (no Docker was available while writing it).
+
+```bash
+docker build -t docs-rag-assistant .
+docker run --rm -p 127.0.0.1:8000:8000 -v rag-index:/var/lib/rag-index docs-rag-assistant
+```
+
+Then call `/ingest` and `/ask` as above. **Always publish the port on `127.0.0.1`**: inside the
+container the server listens on `0.0.0.0` and it has no authentication. The image holds the sample
+corpus, runs as a non-root user and reports unhealthy unless `/health` says `"ok"`. The `-v` volume
+keeps the index between runs.
+
+The following notes are also **unverified**:
+
+- To pass settings from `.env`, add `--env-file .env -e INDEX_DIR=/var/lib/rag-index`. The `-e`
+  is needed because `.env.example` sets `INDEX_DIR=.index`, which the image user cannot write to.
+- To use your own files, add `-v "$PWD/data/raw:/code/data/raw:ro"`. They must be readable by
+  uid 10001.
+- To delete the saved index, run `docker volume rm rag-index`.
+- Inside the container, `localhost` in `LLM_BASE_URL` means the container, not your machine.
+- The image contains everything in `data/`. Do not share an image built with private documents.
+
+### Tests
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/ruff check .
+.venv/bin/ruff format --check .
+.venv/bin/python -m pytest -q
+```
+
+## Configuration
+
+Set environment variables, or copy `.env.example` to `.env`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `EMBEDDING_BACKEND` | `hash` | `hash`, or `st` for sentence-transformers |
+| `EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | model used by `st` |
+| `HASH_DIM` | `1024` | vector size of the hashing embedder |
+| `LLM_PROVIDER` | `extractive` | `extractive`, or `openai_compat` |
+| `LLM_BASE_URL` | empty | required for `openai_compat`, for example `http://localhost:11434/v1` |
+| `LLM_MODEL` | empty | required for `openai_compat` |
+| `LLM_API_KEY` | empty | sent as a bearer token if set |
+| `DATA_DIR` | `data/raw` | the only directory `/ingest` reads files from |
+| `INDEX_DIR` | `.index` (the image sets `/var/lib/rag-index`) | where the index is saved |
+| `CHUNK_SIZE` | `800` | characters per chunk |
+| `CHUNK_OVERLAP` | `120` | characters of overlap, smaller than `CHUNK_SIZE` |
+| `TOP_K` | `5` | chunks used by `/ask` (1-20) |
+| `MIN_SCORE` | `0.05` | chunks at or below this similarity are ignored (0-1) |
+
+- After changing `CHUNK_SIZE` or `CHUNK_OVERLAP`, ingest again; affected documents are re-chunked.
+  Inline documents have to be sent again.
+- After changing `EMBEDDING_BACKEND`, `EMBEDDING_MODEL` or `HASH_DIM`, delete `INDEX_DIR`; an index
+  built with another embedder is refused.
+- With `openai_compat`, the question and the retrieved chunks are sent to `LLM_BASE_URL`. With a
+  hosted API they leave your machine, so use `https` for a remote `LLM_BASE_URL`. This backend is
+  tested only with a mocked HTTP server.
+
+To use your own documents, put them in `data/raw/` (or point `DATA_DIR` elsewhere) and ingest
+them, or send their text inline.
+
+## API
+
+Output below is from a local run with the default settings, after `{"paths": ["*"]}` had ingested
+the 15 sample pages (333 chunks). A longer run is recorded in `docs/reports/day4_smoke.txt`.
+
+Add an inline document:
+
+```
+POST /ingest
+{"documents":[{"title":"Note","text":"The staging server restarts every Sunday night."}]}
+
+200
+{"ingested":[{"doc_id":"ab8a5a9250c36b26","title":"Note","chunks":1}],"skipped":[],"total_documents":16,"total_chunks":334}
+```
+
+Ask a question:
+
+```
+POST /ask
+{"question":"When does the staging server restart?","top_k":1}
+
+200
+{"answer":"The staging server restarts every Sunday night. [1]","sources":[{"rank":1,"doc_id":"ab8a5a9250c36b26","title":"Note","source":"inline","chunk_id":"ab8a5a9250c36b26:0","score":0.4181,"snippet":"The staging server restarts every Sunday night."}],"backend":{"embedder":"hash","llm":"extractive","fallback":false}}
+```
+
+A question the sample pages do not cover:
+
+```
+POST /ask
+{"question":"How do I enable GZip compression for large responses?"}
+
+200
+{"answer":"I could not find this in the indexed documents.","sources":[],"backend":{"embedder":"hash","llm":"extractive","fallback":false}}
+```
+
+Do not rely on this: in the evaluation only 1 of 5 such questions was refused.
+
+```
+GET /health
+
+200
+{"status":"ok","embedder":"hash","llm":"extractive","documents":16,"chunks":334}
+```
+
+`/ask` on an empty index returns 409 `{"detail":"index is empty, call /ingest first"}`.
+
+Limits: 100 paths and 50 inline documents per request, 2 MB of text per document, 10 MB per request
+body, 20 MB per file, 500 pages per PDF, 5,000 chunks per document, 20,000 chunks in the index,
+1,000 characters per question, 1,024 characters per path. Paths that leave `DATA_DIR` are
+rejected.
+
+## Evaluation
+
+30 questions on the sample corpus (`eval/questions.jsonl`): 12 factual, 8 paraphrase,
+5 multi-document and 5 unanswerable. Ranking metrics cover the 25 answerable questions, at
+**document level**: did an expected file appear among the first k different files in the top 50
+chunks?
+
+`hash` embedder, overlap 120:
+
+| Chunk size | Chunks | hit@1 | hit@3 | hit@5 | MRR@5 | In the 5 chunks `/ask` uses | Multi-doc sources found @5 | Result file in `eval/results/` |
+|---|---|---|---|---|---|---|---|---|
+| 500 | 495 | 14/25 (56%) | 16/25 (64%) | 19/25 (76%) | 0.630 | 19/25 | 7/10 | `2026-12-22_hash_c500_o120.json` |
+| **800** (default) | 333 | 15/25 (60%) | 19/25 (76%) | 19/25 (76%) | 0.673 | 18/25 | 7/10 | `2026-12-22_hash_c800_o120.json` |
+| 1200 | 277 | 12/25 (48%) | 16/25 (64%) | 20/25 (80%) | 0.592 | 17/25 | 8/10 | `2026-12-22_hash_c1200_o120.json` |
+
+The default of 800 was **selected on this question set (optimistic)**: there is no held-out set.
+With 25 questions, one question is 4 points, and gaps of 1-2 questions (such as 1200 at hit@5, or
+500 on the `/ask` chunks) mean nothing. 800 was kept because no other size is clearly better.
+
+By question type at chunk size 800:
+
+| Type | Questions | hit@1 | hit@5 |
+|---|---|---|---|
+| factual | 12 | 10 | 11 |
+| paraphrase | 8 | 1 | 4 |
+| multi-doc (at least one expected file) | 5 | 4 | 4 |
+
+- **Paraphrased questions are the weak point.** A word-matching embedder struggles when the
+  question uses other words than the page: 1/8 at rank 1.
+- **Abstaining is weak.** Only 1/5 unanswerable questions were refused, at all three chunk sizes.
+  None of the 25 answerable questions was refused, which does not mean they were answered correctly.
+- **Answer correctness is not measured.** These numbers only say whether the right file was
+  retrieved.
+- Two labels are ambiguous: q14 and q16 could each list one more source. The question set was
+  frozen, so it was not changed.
+- There are no results for the `st` embedder.
+
+Run it again (this writes a dated file to `eval/results/`, replacing one of the same name):
+
+```bash
+.venv/bin/python -m eval.run_eval --embedder hash --k 1 3 5 --chunk-size 800 --overlap 120
+```
+
+## Limitations
+
+- **No authentication.** For localhost use only: anyone who can reach the port can read and write
+  the index. Requests whose `Host` is not `localhost` or `127.0.0.1` are rejected.
+- **One worker only.** Each process holds its own copy of the index and does not see documents
+  ingested by another. Do not use `--workers` or run two servers on one `INDEX_DIR`.
+- If the index is corrupt, `/health` reports `"degraded"` and `/ingest` and `/ask` return 503.
+  Delete `INDEX_DIR`, restart and ingest again.
+- The default backend quotes sentences; some may be off topic. Headings and fenced code blocks are
+  skipped when quoting, but a code block split across two chunks may not be recognised, so a line
+  of code can be quoted. A question that matches only headings or code usually gets no answer.
+- With `openai_compat`, neither the answer nor its `[n]` citations are checked against the sources,
+  and text in a document can try to steer the model (prompt injection).
+- The index stores document text unencrypted in `INDEX_DIR`.
+- A path in `/ingest` is limited to 1,024 characters.
+- PDFs must contain text; there is no OCR.
+- The `st` embedder has not been run against the real sentence-transformers library; its tests use
+  a stand-in, and the tests that need the library are skipped.
+- Python 3.12 is the target version but not yet verified.
+- **Also not verified:** Windows, macOS, the Docker image, and the GitHub Actions workflow
+  (configured for Python 3.10 and 3.12, a Docker smoke test and an evaluation smoke run).
+
+## Future work
+
+- Track code fence state across chunks.
+- Add a lock file and run `pip-audit`.
+- Pin GitHub Actions by commit SHA and the base image by digest.
+- Evaluate the `st` embedder with a pinned model revision.
 
 ## Tech stack
-Dependencies are pinned in `requirements*.txt`.
-- Python 3.12 (supported target), FastAPI, uvicorn
-- CI is configured for Python 3.10 and 3.12 but not yet verified on GitHub. Python 3.10 is end-of-life and is kept only because the dev shell uses it.
-- pydantic-settings, numpy, pypdf, httpx
-- pytest, ruff, Docker, GitHub Actions
+
+Direct dependencies are pinned to exact versions; transitive dependencies are not locked.
+
+- Runtime (`requirements.txt`): FastAPI, uvicorn, pydantic-settings, numpy, pypdf, httpx
 - Optional (`requirements-ml.txt`): sentence-transformers
+- Development (`requirements-dev.txt`): pytest, ruff
+- Docker (`python:3.12-slim`), GitHub Actions
 
-The embedder, vector store and answer backend are being built; see `docs/PLAN.md`.
+The vector store is a numpy matrix with exact cosine search. See `docs/PLAN.md` for the design.
 
-## Features
-_Coming soon._
+## Licenses
 
-## Getting started
-_Coming soon._
-
-## Project structure
-See `docs/PLAN.md` for the architecture and the build plan.
-
-## License
-MIT - see [LICENSE](LICENSE).
-
-Code is MIT; documents in data/raw/ keep their own licenses, see data/README.md
+The code is MIT, see [LICENSE](LICENSE). **The documents in `data/raw/` are not covered by it.**
+They are FastAPI documentation pages, MIT licensed, Copyright (c) 2018 Sebastián Ramírez, see
+[data/FASTAPI_LICENSE.txt](data/FASTAPI_LICENSE.txt). Source, commit and checksum of every file are
+in [data/README.md](data/README.md).
