@@ -125,3 +125,10 @@ def test_validation_errors_hide_the_input():
         with pytest.raises(ValidationError) as exc:
             llm(llm_api_key=key, **kwargs)
         assert key not in str(exc.value) and "input_value" not in str(exc.value)
+
+
+def test_dotenv_file_in_the_working_directory_is_read(tmp_path, monkeypatch):
+    monkeypatch.delenv("TOP_K", raising=False)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("TOP_K=7\n", encoding="utf-8")
+    assert Settings().top_k == 7
