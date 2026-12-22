@@ -5,30 +5,19 @@ from pathlib import Path
 import pytest
 
 from eval.metrics import Result, compute_metrics, first_rank, unique_documents
-from eval.run_eval import EvalError, load_questions, results_name, run_eval, write_results
+from eval.run_eval import (
+    EvalError,
+    load_questions,
+    main,
+    results_name,
+    run_eval,
+    write_results,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
-QUESTIONS = [
-    {
-        "id": "f1",
-        "question": "How can aphids be rinsed off the herbs?",
-        "expected_sources": ["guide_with_code.md"],
-        "type": "factual",
-    },
-    {
-        "id": "m1",
-        "question": "Was the southern ridge muddy, and how do I patch the tube of a wheel?",
-        "expected_sources": ["trail_report.md", "plain_notes.txt"],
-        "type": "multi-doc",
-    },
-    {
-        "id": "u1",
-        "question": "Quantum chromodynamics?",
-        "expected_sources": [],
-        "type": "unanswerable",
-    },
-]
+SMOKE_QUESTIONS = Path(__file__).parent / "eval_smoke_questions.jsonl"  # also used by CI
+QUESTIONS = [json.loads(line) for line in SMOKE_QUESTIONS.read_text(encoding="utf-8").splitlines()]
 
 
 @pytest.fixture
@@ -140,3 +129,21 @@ def test_results_file_and_unknown_source(corpus, tmp_path):
     (corpus["data_dir"] / "trail_report.md").unlink()
     with pytest.raises(EvalError, match="not in the corpus: trail_report.md"):
         run_eval(**corpus)
+
+
+def test_cli_with_another_corpus(corpus, tmp_path, capsys):
+    args = ["--data-dir", str(corpus["data_dir"])]
+    args += ["--questions", str(corpus["questions_path"])]
+    out = tmp_path / "out"
+
+    assert main([*args, "--output-dir", str(out)]) == 0
+    (path,) = out.glob("*.json")
+    assert json.loads(path.read_text(encoding="utf-8"))["corpus"]["documents"] == 4
+
+
+@pytest.mark.parametrize("option", ["--data-dir", "--questions"])
+def test_cli_keeps_other_corpora_out_of_the_committed_results(option, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main([option, "x"])
+
+    assert exc.value.code == 2 and "--output-dir" in capsys.readouterr().err

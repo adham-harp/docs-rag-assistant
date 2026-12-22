@@ -260,17 +260,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--overlap", type=int, default=Settings.model_fields["chunk_overlap"].default
     )
-    parser.add_argument(
-        "--output-dir", type=Path, default=RESULTS_DIR, help="default: eval/results"
-    )
+    parser.add_argument("--data-dir", type=Path, help="default: data/raw")
+    parser.add_argument("--questions", type=Path, help="default: eval/questions.jsonl")
+    parser.add_argument("--output-dir", type=Path, help="default: eval/results")
     args = parser.parse_args(argv)
+    # The file name does not say which corpus ran: never overwrite real results with another.
+    if (args.data_dir or args.questions) and not args.output_dir:
+        parser.error("--data-dir and --questions need --output-dir")
     try:
-        report = run_eval(args.embedder, args.k, args.chunk_size, args.overlap)
+        report = run_eval(
+            args.embedder,
+            args.k,
+            args.chunk_size,
+            args.overlap,
+            args.data_dir or DATA_DIR,
+            args.questions or QUESTIONS,
+        )
     # ValueError covers invalid settings (pydantic) and malformed question lines.
     except (EvalError, EmbedderError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    path = write_results(report, args.output_dir)
+    path = write_results(report, args.output_dir or RESULTS_DIR)
     print(json.dumps(report["metrics"], indent=2))
     print(f"written: {_label(path)}")
     return 0

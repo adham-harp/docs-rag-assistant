@@ -1,0 +1,3 @@
+{"id": "f1", "question": "How can aphids be rinsed off the herbs?", "expected_sources": ["guide_with_code.md"], "type": "factual"}
+{"id": "m1", "question": "Was the southern ridge muddy, and how do I patch the tube of a wheel?", "expected_sources": ["trail_report.md", "plain_notes.txt"], "type": "multi-doc"}
+{"id": "u1", "question": "Quantum chromodynamics?", "expected_sources": [], "type": "unanswerable"}
