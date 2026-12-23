@@ -1,5 +1,9 @@
 # docs-rag-assistant
 
+[![CI](https://github.com/adham-harp/docs-rag-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/adham-harp/docs-rag-assistant/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+
 Question answering over your own documents, served by FastAPI. It splits `.md`, `.txt` and
 text-based `.pdf` files (or inline text) into chunks, keeps a local vector index, and answers a
 question with sentences quoted from the best matching chunks, together with their sources.
@@ -325,3 +329,9 @@ The code is MIT, see [LICENSE](LICENSE). **The documents in `data/raw/` are not 
 They are FastAPI documentation pages, MIT licensed, Copyright (c) 2018 Sebastián Ramírez, see
 [data/FASTAPI_LICENSE.txt](data/FASTAPI_LICENSE.txt). Source, commit and checksum of every file are
 in [data/README.md](data/README.md).
+
+## Contributing, security and changelog
+
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Changelog](CHANGELOG.md)
