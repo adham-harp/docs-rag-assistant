@@ -60,7 +60,7 @@ def build_container(settings: Settings) -> Container:
         settings=settings,
         embedder=embedder,
         index=IndexState(settings.index_dir, embedder),
-        retriever=Retriever(embedder),
+        retriever=Retriever(embedder, settings.retrieval_mode),
         backend=build_backend(settings),
     )
 

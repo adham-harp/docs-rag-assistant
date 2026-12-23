@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_api_key: SecretStr = SecretStr("")
 
+    retrieval_mode: Literal["dense", "bm25", "hybrid"] = "dense"
+
     data_dir: str = "data/raw"
     index_dir: str = ".index"
 

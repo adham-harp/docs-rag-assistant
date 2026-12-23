@@ -16,6 +16,7 @@ from pydantic import SecretStr
 
 from app.ingest.markdown import code_fence_flags, heading
 from app.models import ScoredChunk
+from app.stopwords import STOPWORDS
 
 if TYPE_CHECKING:
     from app.config import Settings
@@ -31,12 +32,6 @@ MIN_REDACT_CHARS = 16  # shorter keys would also mangle ordinary words
 _WORD_RE = re.compile(r"\w+")
 _SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+")
 _LIST_MARKER_RE = re.compile(r"(?:[-*+]|[0-9]{1,9}[.)])\s")
-# Words too common to say anything about whether a sentence answers the question.
-_STOPWORDS = frozenset(
-    "a an and are as at be by can could do does for from has have how i if in into is it its "
-    "me my of on or should that the their then there these this to use using was we what when "
-    "where which who why will with would you your".split()
-)
 
 
 @dataclass(frozen=True)
@@ -53,7 +48,7 @@ class AnswerBackend(Protocol):
 
 
 def _tokens(text: str) -> set[str]:
-    return set(_WORD_RE.findall(text.lower())) - _STOPWORDS
+    return set(_WORD_RE.findall(text.lower())) - STOPWORDS
 
 
 def _sentences(text: str) -> list[str]:

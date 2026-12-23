@@ -1,6 +1,7 @@
 """Build a fresh index from a corpus, run the question set and write a results file.
 
     python -m eval.run_eval --embedder hash --k 1 3 5 [--chunk-size 800 --overlap 120]
+    [--retrieval-mode dense|bm25|hybrid]
 
 Every setting is passed explicitly, so neither a local ``.env`` nor environment variables can
 change a run. Result files hold no secrets and no absolute paths.
@@ -55,7 +56,12 @@ class EvalError(RuntimeError):
 
 
 def make_settings(
-    embedder: str, chunk_size: int, overlap: int, data_dir: Path, index_dir: Path
+    embedder: str,
+    chunk_size: int,
+    overlap: int,
+    data_dir: Path,
+    index_dir: Path,
+    retrieval_mode: str = "dense",
 ) -> Settings:
     """Settings with every field given; defaults are read from the class, never from ``.env``."""
     defaults = {name: field.default for name, field in Settings.model_fields.items()}
@@ -67,6 +73,7 @@ def make_settings(
         "index_dir": str(index_dir),
         "chunk_size": chunk_size,
         "chunk_overlap": overlap,
+        "retrieval_mode": retrieval_mode,
     }
     return Settings(_env_file=None, **values)
 
@@ -113,13 +120,15 @@ def run_question(container: Container, names: dict[str, str], question: dict[str
     # The same call as POST /ask with the default top_k.
     found = container.retriever.retrieve(store, text, container.settings.top_k)
     answer = container.backend.answer(text, found)
+    # The backend only uses chunks above min_score; answer.sources is empty on abstain.
+    used = [s for s in found if s.score > container.settings.min_score]
     return Result(
         qid=question["id"],
         type=question["type"],
         expected=tuple(question["expected_sources"]),
         ranking=tuple(unique_documents(names[s.chunk.doc_id] for s in ranked)),
         abstained=answer.text == NOT_FOUND,
-        ask_documents=tuple(unique_documents(names[s.chunk.doc_id] for s in found)),
+        ask_documents=tuple(unique_documents(names[s.chunk.doc_id] for s in used)),
     )
 
 
@@ -148,6 +157,7 @@ def run_eval(
     overlap: int = 120,
     data_dir: Path = DATA_DIR,
     questions_path: Path = QUESTIONS,
+    retrieval_mode: str = "dense",
 ) -> dict[str, Any]:
     """Run the evaluation on a fresh temporary index and return the results document."""
     started = time.perf_counter()
@@ -158,7 +168,9 @@ def run_eval(
     questions, questions_hash = load_questions(Path(questions_path))
 
     with tempfile.TemporaryDirectory(prefix="rag-eval-") as tmp:
-        settings = make_settings(embedder, chunk_size, overlap, data_dir, Path(tmp) / "index")
+        settings = make_settings(
+            embedder, chunk_size, overlap, data_dir, Path(tmp) / "index", retrieval_mode
+        )
         container = build_container(settings)
         names = build_index(container)
         unknown = sorted(
@@ -206,6 +218,7 @@ def run_eval(
         "settings": {
             "embedder": embedder,
             "embedder_config": embedder_config,
+            "retrieval_mode": settings.retrieval_mode,
             "llm": settings.llm_provider,
             "chunk_size": settings.chunk_size,
             "chunk_overlap": settings.chunk_overlap,
@@ -238,7 +251,10 @@ def run_eval(
 
 def results_name(report: dict[str, Any]) -> str:
     s = report["settings"]
-    return f"{report['date']}_{s['embedder']}_c{s['chunk_size']}_o{s['chunk_overlap']}.json"
+    mode = s.get("retrieval_mode", "dense")
+    # The default mode keeps the original name, so existing result files stay valid.
+    suffix = "" if mode == "dense" else f"_{mode}"
+    return f"{report['date']}_{s['embedder']}_c{s['chunk_size']}_o{s['chunk_overlap']}{suffix}.json"
 
 
 def write_results(report: dict[str, Any], output_dir: Path) -> Path:
@@ -253,6 +269,7 @@ def write_results(report: dict[str, Any], output_dir: Path) -> Path:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m eval.run_eval", description=__doc__)
     parser.add_argument("--embedder", choices=("hash", "st"), default="hash")
+    parser.add_argument("--retrieval-mode", choices=("dense", "bm25", "hybrid"), default="dense")
     parser.add_argument("--k", type=int, nargs="+", default=[1, 3, 5])
     parser.add_argument(
         "--chunk-size", type=int, default=Settings.model_fields["chunk_size"].default
@@ -275,6 +292,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.overlap,
             args.data_dir or DATA_DIR,
             args.questions or QUESTIONS,
+            args.retrieval_mode,
         )
     # ValueError covers invalid settings (pydantic) and malformed question lines.
     except (EvalError, EmbedderError, ValueError) as exc:

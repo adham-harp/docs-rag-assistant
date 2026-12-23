@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol
@@ -25,6 +26,7 @@ from typing import Any, Protocol
 import numpy as np
 
 from app.models import Chunk, Document, ScoredChunk
+from app.retrieval.bm25 import BM25
 
 SCHEMA_VERSION = 1
 _VERSION_RE = re.compile(r"v([0-9]{1,9})")
@@ -62,6 +64,9 @@ class NumpyVectorStore:
         self._documents: dict[str, Document] = {}
         self._chunks: list[Chunk] = []
         self._vectors = np.zeros((0, dim), dtype=np.float32)
+        # Built on first use and dropped by add/delete; copy() and load() start without it.
+        self._bm25: BM25 | None = None
+        self._bm25_lock = threading.Lock()
 
     # ---- state -------------------------------------------------------------------------
     @property
@@ -77,6 +82,24 @@ class NumpyVectorStore:
 
     def get_document(self, doc_id: str) -> Document | None:
         return self._documents.get(doc_id)
+
+    def chunks(self) -> list[Chunk]:
+        """All chunks, in the row order of the vectors."""
+        return list(self._chunks)
+
+    def dense_scores(self, query_vec: np.ndarray) -> np.ndarray:
+        """Cosine score of every chunk (row order), rounded as in ``search``."""
+        q = np.asarray(query_vec, dtype=np.float32).reshape(-1)
+        if q.shape[0] != self.dim:
+            raise ValueError(f"query vector has dim {q.shape[0]}, index has dim {self.dim}")
+        return np.round((self._vectors @ q).astype(np.float64), 6)
+
+    def bm25(self) -> BM25:
+        """BM25 index over the chunk texts (row order), built once per change of the chunks."""
+        with self._bm25_lock:
+            if self._bm25 is None:
+                self._bm25 = BM25([c.text for c in self._chunks])
+            return self._bm25
 
     def chunks_of(self, doc_id: str) -> list[Chunk]:
         return [c for c in self._chunks if c.doc_id == doc_id]
@@ -109,6 +132,7 @@ class NumpyVectorStore:
         self._documents[document.doc_id] = document
         self._chunks.extend(chunks)
         self._vectors = np.concatenate([self._vectors, vectors])
+        self._bm25 = None
 
     def delete(self, doc_id: str) -> bool:
         """Remove a document and its chunks. Returns False if the document is unknown."""
@@ -117,6 +141,7 @@ class NumpyVectorStore:
         if len(keep) != len(self._chunks):
             self._chunks = [self._chunks[i] for i in keep]
             self._vectors = self._vectors[keep]
+            self._bm25 = None
         return known
 
     # ---- search ------------------------------------------------------------------------
@@ -124,11 +149,8 @@ class NumpyVectorStore:
         """Top ``k`` chunks by cosine similarity; ties are broken by ``chunk_id``."""
         if k <= 0 or not self._chunks:
             return []
-        q = np.asarray(query_vec, dtype=np.float32).reshape(-1)
-        if q.shape[0] != self.dim:
-            raise ValueError(f"query vector has dim {q.shape[0]}, index has dim {self.dim}")
-        # Rounded so float noise (e.g. BLAS blocking) cannot reorder equal rows.
-        scores = np.round((self._vectors @ q).astype(np.float64), 6)
+        # Rounded in dense_scores so float noise (e.g. BLAS blocking) cannot reorder equal rows.
+        scores = self.dense_scores(query_vec)
         order = sorted(
             range(len(self._chunks)), key=lambda i: (-float(scores[i]), self._chunks[i].chunk_id)
         )

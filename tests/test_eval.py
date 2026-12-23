@@ -147,3 +147,20 @@ def test_cli_keeps_other_corpora_out_of_the_committed_results(option, capsys):
         main([option, "x"])
 
     assert exc.value.code == 2 and "--output-dir" in capsys.readouterr().err
+
+
+def test_results_name_includes_non_default_retrieval_mode():
+    base = {"date": "2026-01-01", "settings": {"embedder": "hash", "chunk_size": 800}}
+    base["settings"]["chunk_overlap"] = 120
+    assert results_name(base) == "2026-01-01_hash_c800_o120.json"
+    base["settings"]["retrieval_mode"] = "dense"
+    assert results_name(base) == "2026-01-01_hash_c800_o120.json"
+    base["settings"]["retrieval_mode"] = "bm25"
+    assert results_name(base) == "2026-01-01_hash_c800_o120_bm25.json"
+
+
+def test_run_eval_records_the_retrieval_mode(corpus):
+    report = run_eval(**corpus, retrieval_mode="bm25")
+    assert report["settings"]["retrieval_mode"] == "bm25"
+    assert run_eval(**corpus)["settings"]["retrieval_mode"] == "dense"
+    assert results_name(report).endswith("_c800_o120_bm25.json")

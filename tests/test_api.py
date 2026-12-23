@@ -545,3 +545,88 @@ def test_a_second_process_does_not_see_later_ingests(tmp_path, data_dir, use_con
     ingest(client, paths=["venv.md"])
 
     assert other.index.store.n_docs == 0
+
+
+# ---- bm25 and hybrid retrieval through the API ---------------------------------------------
+@pytest.fixture(params=["bm25", "hybrid"])
+def lexical_client(request, tmp_path, data_dir, use_container):
+    return use_container(make_settings(tmp_path, retrieval_mode=request.param))[0]
+
+
+def test_lexical_ingest_then_ask(lexical_client):
+    ingest(lexical_client, paths=["*"])
+    result = ask(lexical_client)
+    assert result.status_code == 200
+    body = result.json()
+    assert "python -m venv" in body["answer"]
+    assert body["sources"][0]["title"] == "Virtual environments"
+
+
+def test_lexical_document_ingested_after_a_first_ask_is_found(lexical_client):
+    ingest(lexical_client, paths=["*"])
+    assert ask(lexical_client, "zeppelin harbour").json()["answer"] == NOT_FOUND
+    ingest(lexical_client, documents=[doc("A zeppelin drifted over the harbour at dawn.")])
+    body = ask(lexical_client, "zeppelin harbour").json()
+    assert body["answer"] != NOT_FOUND
+    assert body["sources"][0]["title"] == "Note"
+
+
+def test_lexical_stopword_only_corpus_gives_not_found(lexical_client):
+    ingest(lexical_client, documents=[doc("the and of to"), doc("...", title="Dots")])
+    response = ask(lexical_client, "what is the")
+    assert response.status_code == 200
+    assert response.json()["answer"] == NOT_FOUND and response.json()["sources"] == []
+
+
+def test_min_score_still_filters_lexically_ranked_chunks(tmp_path, use_container):
+    from app.llm.backends import ExtractiveBackend
+    from eval.run_eval import run_question
+
+    client, container = use_container(make_settings(tmp_path, retrieval_mode="bm25"))
+    ingest(
+        client,
+        documents=[
+            doc("Zeppelin harbour zeppelin lamp. A zeppelin docks at the harbour.", title="Strong"),
+            doc("Filler about gardens and soil. One zeppelin passed once.", title="Weak"),
+        ],
+    )
+    question = "zeppelin harbour"
+    found = container.retriever.retrieve(container.index.store, question, 5)
+    assert [s.chunk.doc_id for s in found] and len(found) == 2  # both ranked by BM25
+    scores = sorted(s.score for s in found)
+    assert scores[0] < scores[1]
+    threshold = (scores[0] + scores[1]) / 2
+    container.settings.min_score = threshold
+    container.backend = ExtractiveBackend(threshold)
+    weak = next(s for s in found if s.score == scores[0])
+
+    body = ask(client, question).json()
+    assert weak.chunk.chunk_id not in {s["chunk_id"] for s in body["sources"]}
+    assert len(body["sources"]) <= 1
+
+    names = {s.chunk.doc_id: s.chunk.doc_id for s in found}
+    result = run_question(
+        container,
+        names,
+        {"id": "q", "type": "factual", "question": question, "expected_sources": []},
+    )
+    assert weak.chunk.doc_id not in result.ask_documents
+    assert result.ask_documents == tuple(s.chunk.doc_id for s in found if s.score > threshold)
+
+
+@pytest.mark.parametrize("mode", ["dense", "bm25", "hybrid"])
+def test_ask_works_in_every_retrieval_mode(tmp_path, data_dir, use_container, mode):
+    client = use_container(make_settings(tmp_path, retrieval_mode=mode))[0]
+    ingest(client, paths=["*"])
+    response = ask(client)
+    assert response.status_code == 200
+    assert "python -m venv" in response.json()["answer"]
+
+
+@pytest.mark.parametrize("mode", ["bm25", "hybrid"])
+def test_ask_on_an_inline_stopword_only_text_is_not_a_server_error(tmp_path, use_container, mode):
+    client = use_container(make_settings(tmp_path, retrieval_mode=mode))[0]
+    assert ingest(client, documents=[doc("This is it.")]).status_code == 200
+    response = ask(client, "What about bread?")
+    assert response.status_code == 200
+    assert response.json()["answer"] == NOT_FOUND

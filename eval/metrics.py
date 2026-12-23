@@ -22,7 +22,7 @@ class Result:
     expected: tuple[str, ...]
     ranking: tuple[str, ...]
     abstained: bool
-    # Unique documents of the top_k chunks that /ask actually uses.
+    # Unique documents of the top_k chunks above min_score, which is what /ask can use.
     ask_documents: tuple[str, ...] = ()
 
 
@@ -44,7 +44,7 @@ def first_rank(ranking: Sequence[str], expected: Sequence[str]) -> int | None:
 
 
 def ask_hit(result: Result) -> bool:
-    """True if an expected source is among the documents of the chunks /ask uses."""
+    """True if an expected source is among the documents of the top_k chunks above min_score."""
     return bool(set(result.ask_documents) & set(result.expected))
 
 
