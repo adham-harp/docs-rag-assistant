@@ -122,7 +122,6 @@ Set environment variables, or copy `.env.example` to `.env`.
 | `TOP_K` | `5` | chunks used by `/ask` (1-20) |
 | `MIN_SCORE` | `0.05` | chunks at or below this similarity are ignored (0-1) |
 | `RETRIEVAL_MODE` | `dense` | `dense` (default), `bm25` (lexical) or `hybrid` (dense plus bm25, reciprocal rank fusion); see [Evaluation](#evaluation) and [Limitations](#limitations) |
-| `RETRIEVAL_MODE` | `dense` | `dense`, `bm25`, or `hybrid` (reciprocal rank fusion of dense and BM25) |
 
 - After changing `CHUNK_SIZE` or `CHUNK_OVERLAP`, ingest again; affected documents are re-chunked.
   Inline documents have to be sent again.
@@ -233,11 +232,11 @@ with reciprocal rank fusion). The modes were added after the weak paraphrase res
 three were run on the same 25 answerable and 5 unanswerable questions, `hash` embedder, chunk
 size 800, overlap 120, on a clean git tree (commit 380480c, `git_dirty` false in each file):
 
-| Mode | hit@1 | hit@3 | hit@5 | MRR@5 | Paraphrase hit@1 / @3 / @5 (of 8) | In the 5 chunks `/ask` uses | Unanswerable abstained | Result file in `eval/results/` |
-|---|---|---|---|---|---|---|---|---|
-| dense (default) | 15/25 | 19/25 | 19/25 | 0.673 | 1 / 4 / 4 | 18/25 | 1/5 | `2026-12-23_hash_c800_o120.json` |
-| bm25 | 18/25 | 19/25 | 21/25 | 0.751 | 2 / 2 / 4 | 19/25 | 0/5 | `2026-12-23_hash_c800_o120_bm25.json` |
-| hybrid | 14/25 | 22/25 | 22/25 | 0.687 | 0 / 6 / 6 | 22/25 | 0/5 | `2026-12-23_hash_c800_o120_hybrid.json` |
+| Mode | hit@1 | hit@3 | hit@5 | MRR@5 | Paraphrase hit@1 / @3 / @5 (of 8) | In the 5 chunks `/ask` uses | Multi-doc sources found @5 | Unanswerable abstained | Result file in `eval/results/` |
+|---|---|---|---|---|---|---|---|---|---|
+| dense (default) | 15/25 | 19/25 | 19/25 | 0.673 | 1 / 4 / 4 | 18/25 | 7/10 | 1/5 | `2026-12-23_hash_c800_o120.json` |
+| bm25 | 18/25 | 19/25 | 21/25 | 0.751 | 2 / 2 / 4 | 19/25 | 10/10 | 0/5 | `2026-12-23_hash_c800_o120_bm25.json` |
+| hybrid | 14/25 | 22/25 | 22/25 | 0.687 | 0 / 6 / 6 | 22/25 | 9/10 | 0/5 | `2026-12-23_hash_c800_o120_hybrid.json` |
 
 How to read this:
 
@@ -251,6 +250,8 @@ How to read this:
   weakness, not a gain.
 - Nothing was tuned on this set: no parameter was changed after seeing these numbers. The default
   stays `dense`.
+- `hybrid` fuses two word-matching methods (hashed words and BM25); it is not semantic search.
+  `hybrid` with the `st` embedder is not measured.
 - Answer correctness is still not measured.
 
 Re-run a mode (writes a file with a `_bm25` or `_hybrid` suffix; `dense` keeps the plain name):
@@ -259,34 +260,11 @@ Re-run a mode (writes a file with a `_bm25` or `_hybrid` suffix; `dense` keeps t
 .venv/bin/python -m eval.run_eval --retrieval-mode <mode>
 ```
 
-### Retrieval modes
-
-The same 30 questions, `hash` embedder, chunk size 800, overlap 120, run on the same corpus.
-`/ask` chunks hit = an expected file is among the chunks `/ask` uses (top 5, above `MIN_SCORE`).
-Paraphrase hit@1 is out of 8 questions; multi-doc sources found @5 is out of 10 expected sources;
-unanswerable refused is out of 5.
-
-| Mode | hit@1 | hit@3 | hit@5 | MRR@5 | `/ask` chunks hit | Multi-doc found @5 | Paraphrase hit@1 | Unanswerable refused | Result file in `eval/results/` |
-|---|---|---|---|---|---|---|---|---|---|
-| dense (default) | 15/25 | 19/25 | 19/25 | 0.673 | 18/25 | 7/10 | 1/8 | 1/5 | `2026-12-23_hash_c800_o120.json` |
-| bm25 | 18/25 | 19/25 | 21/25 | 0.751 | 19/25 | 10/10 | 2/8 | 0/5 | `2026-12-23_hash_c800_o120_bm25.json` |
-| hybrid | 14/25 | 22/25 | 22/25 | 0.687 | 22/25 | 9/10 | 0/8 | 0/5 | `2026-12-23_hash_c800_o120_hybrid.json` |
-
-- It is the same question set as before, there is no held-out set, and gaps of 1-2 questions mean
-  nothing. These numbers show no clear winner.
-- `hybrid` here fuses two word-matching methods (hashed words and BM25). It is not semantic search.
-  It ranks 0/8 paraphrase questions first, against 1/8 for dense.
-- `hybrid` with the `st` embedder is not measured.
-- Dense stays the default: the evidence is small, and the other modes refused none of the 5
-  unanswerable questions.
-- The dense row matches the chunk size 800 row above (same metrics, re-run on a clean tree).
-
-Run it again (this writes a dated file to `eval/results/`, replacing one of the same name; with
-`--retrieval-mode bm25` or `hybrid` the file name gets a `_bm25` or `_hybrid` suffix):
+Run the default (dense) again (this writes a dated file to `eval/results/`, replacing one of the
+same name):
 
 ```bash
 .venv/bin/python -m eval.run_eval --embedder hash --k 1 3 5 --chunk-size 800 --overlap 120
-.venv/bin/python -m eval.run_eval --embedder hash --k 1 3 5 --chunk-size 800 --overlap 120 --retrieval-mode hybrid
 ```
 
 ## Limitations
@@ -297,23 +275,18 @@ Run it again (this writes a dated file to `eval/results/`, replacing one of the 
   ingested by another. Do not use `--workers` or run two servers on one `INDEX_DIR`.
 - If the index is corrupt, `/health` reports `"degraded"` and `/ingest` and `/ask` return 503.
   Delete `INDEX_DIR`, restart and ingest again.
-- **Retrieval modes (`bm25`, `hybrid`).** The `score` shown for a source is always the dense
-  similarity, so in these modes sources may not be in descending score order. `MIN_SCORE` is
-  applied after the top `TOP_K` cut, so fewer than `TOP_K` chunks may be used. The first question
-  after a start or an index change builds the BM25 index, which is kept in memory; this can be slow
-  and large near the 20,000-chunk cap (not measured). BM25 splits words on underscores, unlike the
-  answer backend.
 - The default backend quotes sentences; some may be off topic. Headings and fenced code blocks are
   skipped when quoting, but a code block split across two chunks may not be recognised, so a line
   of code can be quoted. A question that matches only headings or code usually gets no answer.
 - With `openai_compat`, neither the answer nor its `[n]` citations are checked against the sources,
   and text in a document can try to steer the model (prompt injection).
-- **`bm25` and `hybrid` rebuild the lexical index on every question.** The cost grows with the
-  index size: about 0.6-1.3 s per question at the 20,000-chunk cap on synthetic text (from code
-  review runs, not a committed benchmark). Do not use these modes with large indexes or on a
+- **`bm25` and `hybrid` build a lexical index in memory.** It is built on the first question after
+  a start or an index change and kept until the chunks change. Build time and memory use were not
+  measured, and both grow with the index size. Do not use these modes with large indexes or on a
   server that others can reach. `dense` has no such cost.
-- In `bm25` mode fewer than `TOP_K` chunks may be used, because chunks that share no query term
-  are not returned and tiny-score chunks can take slots.
+- In `bm25` mode fewer than `TOP_K` chunks may be used: chunks that share no query term are not
+  returned, and `MIN_SCORE` is applied to the dense score after the top `TOP_K` cut, so a chunk
+  with a tiny dense score can take a slot and then be dropped.
 - In `bm25` and `hybrid` mode the `score` in `sources` is still the dense cosine, so the sources
   may not be in descending `score` order. `/health` does not report the retrieval mode.
 - The bm25 tokenizer splits `snake_case` words; the extractive answer backend does not, so the
@@ -332,7 +305,7 @@ Run it again (this writes a dated file to `eval/results/`, replacing one of the 
 - Track code fence state across chunks.
 - Add a lock file and run `pip-audit`.
 - Pin GitHub Actions by commit SHA and the base image by digest.
-- Build the BM25 index once per index snapshot instead of on every question.
+- Measure the build time and memory of the BM25 index, and build it at ingest time instead of on the first question.
 - Evaluate the `st` embedder with a pinned model revision, and the retrieval modes with it.
 
 ## Tech stack

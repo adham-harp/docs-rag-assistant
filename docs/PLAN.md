@@ -20,10 +20,10 @@ In scope:
 - Retrieval evaluation (hit-rate@k, MRR) with results committed as JSON.
 
 Added 2026-12-23 (scope deviation, owner to confirm): opt-in retrieval modes `RETRIEVAL_MODE=dense|bm25|hybrid`
-(default `dense`; hybrid = dense plus bm25 with reciprocal rank fusion), `python -m eval.run_eval --retrieval-mode <mode>`,
+(default `dense`; hybrid = dense plus bm25 with reciprocal rank fusion, k=60), `python -m eval.run_eval --retrieval-mode <mode>`,
 and result files with a `_bm25` / `_hybrid` suffix (`dense` keeps the original name). Reason: weak dense paraphrase
 results (1/8 at rank 1). This goes beyond the plan's "no hybrid search beyond what eval shows is needed" and has not
-been confirmed by the owner. See `docs/reports/2026-12-23.md` and `docs/reviews/2026-12-23.md`.
+been confirmed by the owner. Results: `eval/results/2026-12-23_hash_c800_o120{,_bm25,_hybrid}.json` and the README mode table (small evidence, no held-out set; dense stays the default). See `docs/reports/2026-12-23.md` and `docs/reviews/2026-12-23.md`.
 
 Non-goals (this week):
 - No UI, auth, multi-tenant or user accounts.
@@ -32,11 +32,6 @@ Non-goals (this week):
 - No fine-tuning or re-rankers. Hybrid search exists only as the opt-in mode noted above (2026-12-23, owner to confirm); the default stays dense.
 - No claims about answer quality (faithfulness, LLM-judge scores) unless measured by a committed script.
 - No deployment to a public host; no demo links.
-
-Note (2026-12-23): BM25 and hybrid retrieval (`RETRIEVAL_MODE=bm25|hybrid`, reciprocal rank fusion with k=60 of
-dense and BM25) were added later as an opt-in, evaluated mode, so the "no hybrid search" non-goal above is no longer
-literally true. Dense stays the default. Results are in `eval/results/2026-12-23_hash_c800_o120{,_bm25,_hybrid}.json`
-and the README mode table; the evidence is small (same 30 questions, no held-out set). The original wording is kept.
 
 ## 3. Architecture
 
@@ -381,5 +376,5 @@ Never cut: path guard, size limits, tests, the hash eval, data licenses.
 | Python 3.10 is EOL (Oct 2026) | Supported only for the dev shell; 3.12 is the documented target. |
 | CI/Docker cannot be verified by agents (no push, no Docker in shell) | Run the CI steps locally; owner confirms GitHub Actions and docker build; DoD notes who verified. |
 | Index format drift breaks old indexes | `schema_version` + embedder check in `meta.json`; index is a cache, rebuild from `data/raw/`. |
-| Scope creep (UI, rerankers, hybrid search) | Non-goals list; anything new goes to "Future work" in README, not the code. Hybrid/BM25 was added later as an opt-in mode (2026-12-23): see the note in section 2. |
+| Scope creep (UI, rerankers, hybrid search) | Non-goals list; anything new goes to "Future work" in README, not the code. Hybrid/BM25 was added later as an opt-in mode (2026-12-23): see the note in section 2; owner to confirm the deviation. |
 | Schedule slip | Day 8 is buffer; unfinished items are reported, not hidden. |
