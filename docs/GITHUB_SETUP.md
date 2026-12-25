@@ -3,9 +3,8 @@
 Steps that only the repository owner can do in the GitHub web interface or from a local clone.
 Nothing here has been done automatically.
 
-> The CI workflow and the Docker image are **not verified** until the first run of the workflow on
-> GitHub is green. Check the Actions tab after the first push, and fix failures before tagging a
-> release.
+> The first run of the CI workflow was reported green by the owner on 2026-12-25. Keep checking the
+> Actions tab after each push, and fix failures before tagging a release.
 
 ## 1. Push
 

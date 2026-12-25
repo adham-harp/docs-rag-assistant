@@ -30,8 +30,9 @@ The repository includes a sample corpus: 15 pages of the FastAPI tutorial in `da
 
 ## Quickstart
 
-Python 3.12 is the target version but not yet verified. The tests and results here were produced
-with Python 3.10, which also works but is end-of-life. Run every command from the repository root.
+Python 3.12 is the target version; the CI test job runs on 3.10 and 3.12 (reported green by the
+owner on 2026-12-25). The committed results here were produced with Python 3.10, which also works
+but is end-of-life. Run every command from the repository root.
 
 ### Linux and macOS
 
@@ -75,7 +76,9 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/ask `
 
 ### Docker
 
-The image has not been built or run yet (no Docker was available while writing it).
+The CI `docker` job builds this image, waits for its healthcheck and smoke-tests `/health`,
+`/ingest` and `/ask` (reported green by the owner on 2026-12-25). The `docker run` options below,
+including the volume, were not run separately.
 
 ```bash
 docker build -t docs-rag-assistant .
@@ -87,7 +90,7 @@ container the server listens on `0.0.0.0` and it has no authentication. The imag
 corpus, runs as a non-root user and reports unhealthy unless `/health` says `"ok"`. The `-v` volume
 keeps the index between runs.
 
-The following notes are also **unverified**:
+The following notes are **unverified**:
 
 - To pass settings from `.env`, add `--env-file .env -e INDEX_DIR=/var/lib/rag-index`. The `-e`
   is needed because `.env.example` sets `INDEX_DIR=.index`, which the image user cannot write to.
@@ -300,9 +303,9 @@ same name):
 - PDFs must contain text; there is no OCR.
 - The `st` embedder has not been run against the real sentence-transformers library; its tests use
   a stand-in, and the tests that need the library are skipped.
-- Python 3.12 is the target version but not yet verified.
-- **Also not verified:** Windows, macOS, the Docker image, and the GitHub Actions workflow
-  (configured for Python 3.10 and 3.12, a Docker smoke test and an evaluation smoke run).
+- Python 3.12 is the target version; it is covered by the CI test job only (reported green by the
+  owner on 2026-12-25), not by the committed evaluation results, which used Python 3.10.
+- **Not verified:** Windows, macOS, and the Docker run options other than the CI smoke test.
 
 ## Future work
 

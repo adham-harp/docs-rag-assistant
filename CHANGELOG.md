@@ -45,5 +45,5 @@ not been tagged or released yet; its entries are taken from the commit history u
 
 ### Notes
 
-- The CI workflow, the Docker image and Python 3.12 have not been verified in a completed run yet;
-  see the Limitations section of the README.
+- The owner reported the first GitHub Actions run (Python 3.10 and 3.12 tests, Docker smoke test and
+  evaluation smoke run) green on 2026-12-25. Windows and macOS are not verified.
