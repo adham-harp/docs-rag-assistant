@@ -34,6 +34,30 @@ Python 3.12 is the target version; the CI test job runs on 3.10 and 3.12 (report
 owner on 2026-12-25). The committed results here were produced with Python 3.10, which also works
 but is end-of-life. Run every command from the repository root.
 
+### Try it
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/adham-harp/docs-rag-assistant)
+
+- **GitHub Codespaces** (configuration in `.devcontainer/`, not verified yet: the Codespace has not
+  been opened). The repository is private, so the badge works only for people with access to the
+  repository. In the Codespace terminal, start the server, then call it from a second terminal.
+  The API has no authentication. Codespaces forwards ports as private by default; do not change it.
+  The server also only accepts `localhost` and `127.0.0.1` as `Host`, but that is not a protection
+  for forwarded ports, so call it from inside the Codespace as below.
+
+  ```bash
+  uvicorn app.main:app --host 127.0.0.1 --port 8000
+  curl -X POST http://127.0.0.1:8000/ingest -H 'Content-Type: application/json' -d '{"paths": ["*"]}'
+  curl -X POST http://127.0.0.1:8000/ask -H 'Content-Type: application/json' -d '{"question": "How do I declare a request body with a Pydantic model?"}'
+  ```
+
+- **Docker image from GHCR**: `ghcr.io/adham-harp/docs-rag-assistant`, published by the release
+  workflow for tags after v0.1.0 (v0.1.1 and later); not verified yet. The package is private by
+  default, so pulling it needs `docker login ghcr.io` with a token that has the `read:packages`
+  scope, unless the owner makes the package public. Run it with the `docker run` command in
+  [Docker](#docker) after replacing the image name.
+- **There is no public hosted demo**, because the service has no authentication.
+
 ### Linux and macOS
 
 Checked on Linux with Python 3.10; not run on macOS.

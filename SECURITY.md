@@ -9,7 +9,7 @@ branches.
 
 Please do not open a public issue for a security problem.
 
-Report it privately through GitHub: open the **Security** tab of this repository, choose
+While the repository is private, the private vulnerability reporting form below is not available; contact the maintainer through GitHub directly instead. Once the repository is public, report it privately through GitHub: open the **Security** tab of this repository, choose
 **Report a vulnerability** (private vulnerability reporting), and describe the problem. The direct
 link is
 <https://github.com/adham-harp/docs-rag-assistant/security/advisories/new>.

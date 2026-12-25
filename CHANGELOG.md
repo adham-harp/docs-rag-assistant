@@ -2,12 +2,24 @@
 
 All notable changes to this project are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version 0.1.0 has
-not been tagged or released yet; its entries are taken from the commit history up to 2026-12-23.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version 0.1.0 was
+tagged (`v0.1.0`, commit 54c6d4e) and released manually in the GitHub web interface on 2026-12-25;
+its entries are taken from the commit history up to 2026-12-23.
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-23 (unreleased)
+### Added
+
+- GitHub Codespaces configuration in `.devcontainer/` (not verified until first opened).
+- Release workflow `.github/workflows/release.yml` for future tags (v0.1.1 and later): on a
+  `v*.*.*` tag it checks that the commit is on `main`, runs ruff and pytest, pushes the image to
+  GHCR and creates a GitHub Release from the matching changelog section (marked as a pre-release
+  when the tag contains `-`). Not verified until the first run.
+- Repository setup scripts `scripts/github_setup.sh` and `scripts/github_setup.ps1` with a dry-run
+  option (not run yet).
+- "Try it" section in the README.
+
+## [0.1.0] - 2026-12-25
 
 ### Added
 
